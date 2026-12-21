@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SysForge Sample Lab — Enterprise RAG &amp; Hybrid Search</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[var(--border)] pb-4">
+      <div class="space-y-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold tracking-wide">SYSFORGE</span>
+          <span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">Track 13 · AI &amp; RAG</span>
+          <span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">Engine: DATA + FLOW</span>
+          <span id="challenge-badge" class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--warning)] font-medium">Sample Lab Preview</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Enterprise Multi-Tenant RAG Lab</h1>
+        <p class="text-sm text-[var(--muted-foreground)]">Tune chunking, retrieval mode, reranking, caching, and ACL filtering — watch recall, p99 latency, cost, and data leaks react live.</p>
+      </div>
+      <button id="reset-btn" class="self-start sm:self-center text-xs px-3 py-1.5 rounded-md bg-[var(--card)] border border-[var(--border)] hover:opacity-80 transition cursor-pointer">
+        Reset defaults
+      </button>
+    </header>
+
+    <!-- Tab Bar -->
+    <nav class="flex gap-1 border-b border-[var(--border)] overflow-x-auto whitespace-nowrap" role="tablist">
+      <button data-tab="theory" class="tab-btn px-4 py-2 text-sm font-medium border-b-2 transition cursor-pointer">1. Visual Primer</button>
+      <button data-tab="lab" class="tab-btn px-4 py-2 text-sm font-medium border-b-2 transition cursor-pointer">2. Interactive Lab</button>
+      <button data-tab="challenge" class="tab-btn px-4 py-2 text-sm font-medium border-b-2 transition cursor-pointer">3. Break &amp; Fix</button>
+      <button data-tab="quiz" class="tab-btn px-4 py-2 text-sm font-medium border-b-2 transition cursor-pointer">4. Trade-off Quiz</button>
+    </nav>
+
+    <!-- TAB 1: THEORY -->
+    <section id="tab-theory" class="tab-panel space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-5 space-y-4">
+        <h2 class="text-base font-semibold">Why the "6-box textbook RAG" breaks in production</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+          <div class="p-3.5 rounded-md bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="text-xs font-semibold uppercase tracking-wide text-[var(--chart-1)]">1. Recall Trap</div>
+            <p class="font-medium">Dense vectors miss exact IDs &amp; codes</p>
+            <p class="text-xs text-[var(--muted-foreground)]">Searching for <code>ERR-4029</code> or <code>SKU-884A</code> fails with embeddings alone. <strong>Hybrid search (BM25 + Vector via RRF)</strong> recovers exact lexical hits without losing semantic meaning.</p>
+          </div>
+          <div class="p-3.5 rounded-md bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="text-xs font-semibold uppercase tracking-wide text-[var(--chart-2)]">2. Latency vs. Precision</div>
+            <p class="font-medium">Rerankers are accurate — and slow</p>
+            <p class="text-xs text-[var(--muted-foreground)]">A cross-encoder boosts precision by scoring query + chunk together, but adds 80–250ms to tail latency. Pair it with <strong>semantic caching</strong> for repeated questions.</p>
+          </div>
+          <div class="p-3.5 rounded-md bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="text-xs font-semibold uppercase tracking-wide text-[var(--error)]">3. Security Trap</div>
+            <p class="font-medium">Post-filtering leaks or starves results</p>
+            <p class="text-xs text-[var(--muted-foreground)]">Fetching top-K globally then dropping unauthorized chunks returns empty context (or worse, leaks if miswired). Enforce <strong>pre-filtering</strong> inside the index query using tenant/ACL metadata.</p>
+          </div>
+        </div>
+
+        <!-- Inline SVG Architecture Flow -->
+        <div class="pt-2 overflow-x-auto">
+          <svg viewBox="0 0 760 110" class="w-full min-w-[640px] h-auto" aria-label="RAG Architecture Pipeline">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--muted-foreground)" />
+              </marker>
+            </defs>
+            <g font-size="12" text-anchor="middle">
+              <rect x="8" y="24" width="102" height="58" rx="8" fill="var(--background)" stroke="var(--border)" />
+              <text x="59" y="49" fill="var(--foreground)" font-weight="600">User Query</text>
+              <text x="59" y="67" fill="var(--muted-foreground)">+ Tenant/Role</text>
+
+              <line x1="110" y1="53" x2="136" y2="53" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)" />
+
+              <rect x="138" y="24" width="112" height="58" rx="8" fill="var(--background)" stroke="var(--chart-3)" />
+              <text x="194" y="49" fill="var(--foreground)" font-weight="600">Semantic Cache</text>
+              <text x="194" y="67" fill="var(--muted-foreground)">~15ms on hit</text>
+
+              <line x1="250" y1="53" x2="276" y2="53" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)" />
+
+              <rect x="278" y="14" width="144" height="78" rx="8" fill="var(--background)" stroke="var(--chart-1)" />
+              <text x="350" y="38" fill="var(--foreground)" font-weight="600">Hybrid Retrieval</text>
+              <text x="350" y="56" fill="var(--muted-foreground)">BM25 + HNSW Vector</text>
+              <text x="350" y="74" fill="var(--success)">ACL Pre-Filter</text>
+
+              <line x1="422" y1="53" x2="448" y2="53" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)" />
+
+              <rect x="450" y="24" width="118" height="58" rx="8" fill="var(--background)" stroke="var(--chart-2)" />
+              <text x="509" y="49" fill="var(--foreground)" font-weight="600">Reranker</text>
+              <text x="509" y="67" fill="var(--muted-foreground)">Cross-Encoder</text>
+
+              <line x1="568" y1="53" x2="594" y2="53" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)" />
+
+              <rect x="596" y="24" width="152" height="58" rx="8" fill="var(--background)" stroke="var(--primary)" />
+              <text x="672" y="49" fill="var(--foreground)" font-weight="600">LLM Generation</text>
+              <text x="672" y="67" fill="var(--muted-foreground)">Tokens + Citations</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)] text-xs">
+          <span class="text-[var(--muted-foreground)]">When <strong>NOT</strong> to use RAG: small static corpora that fit in prompt cache, or pure SQL aggregations.</span>
+          <button onclick="switchTab('lab')" class="px-3 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer hover:opacity-90">Open Interactive Lab →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INTERACTIVE LAB -->
+    <section id="tab-lab" class="tab-panel hidden space-y-4">
+      <!-- Live KPI Strip -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5">
+          <div class="text-xs text-[var(--muted-foreground)]">Recall@K (Relevant Hit)</div>
+          <div id="kpi-recall" class="text-2xl font-bold tabular-nums mt-0.5">—</div>
+          <div id="kpi-recall-note" class="text-xs text-[var(--muted-foreground)] mt-0.5"></div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5">
+          <div class="text-xs text-[var(--muted-foreground)]">Est. p99 Latency</div>
+          <div id="kpi-latency" class="text-2xl font-bold tabular-nums mt-0.5">—</div>
+          <div id="kpi-latency-note" class="text-xs text-[var(--muted-foreground)] mt-0.5"></div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5">
+          <div class="text-xs text-[var(--muted-foreground)]">Cost / 1,000 Queries</div>
+          <div id="kpi-cost" class="text-2xl font-bold tabular-nums mt-0.5">—</div>
+          <div id="kpi-cost-note" class="text-xs text-[var(--muted-foreground)] mt-0.5"></div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5">
+          <div class="text-xs text-[var(--muted-foreground)]">Tenant Security</div>
+          <div id="kpi-security" class="text-2xl font-bold mt-0.5">—</div>
+          <div id="kpi-security-note" class="text-xs text-[var(--muted-foreground)] mt-0.5"></div>
+        </div>
+      </div>
+
+      <!-- Controls + Retrieved Results -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Controls Column -->
+        <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-4">
+          <h3 class="text-sm font-semibold border-b border-[var(--border)] pb-2">Pipeline Controls</h3>
+
+          <!-- Query picker -->
+          <div class="space-y-1.5">
+            <label class="text-xs font-medium text-[var(--muted-foreground)]" for="query-select">Test Query (as role: <strong>Intern</strong>)</label>
+            <select id="query-select" class="w-full text-xs px-2.5 py-2 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="code">Exact code lookup: "How do I fix ERR-4029 timeout?"</option>
+              <option value="semantic">Semantic question: "What is our PTO rollover policy?"</option>
+              <option value="mixed">Sensitive overlap: "2026 compensation bands &amp; bonuses"</option>
+            </select>
+          </div>
+
+          <!-- Retrieval Mode -->
+          <div class="space-y-1.5">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Retrieval Strategy</span>
+            <div class="grid grid-cols-3 gap-1.5 text-xs">
+              <button data-mode="bm25" class="mode-btn px-2 py-1.5 rounded border cursor-pointer">BM25 Only</button>
+              <button data-mode="vector" class="mode-btn px-2 py-1.5 rounded border cursor-pointer">Vector Only</button>
+              <button data-mode="hybrid" class="mode-btn px-2 py-1.5 rounded border cursor-pointer">Hybrid (RRF)</button>
+            </div>
+          </div>
+
+          <!-- Chunk Size -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="chunk-size" class="text-[var(--muted-foreground)]">Chunk Size (tokens)</label>
+              <span id="chunk-size-val" class="font-mono tabular-nums font-medium">512</span>
+            </div>
+            <input id="chunk-size" type="range" min="128" max="2048" step="128" value="512" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <!-- Top K -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="top-k" class="text-[var(--muted-foreground)]">Top-K Chunks Sent to LLM</label>
+              <span id="top-k-val" class="font-mono tabular-nums font-medium">4</span>
+            </div>
+            <input id="top-k" type="range" min="2" max="8" step="1" value="4" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <!-- Toggles -->
+          <div class="space-y-2.5 pt-1 text-xs">
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <span>Cross-Encoder Reranker <span class="text-[var(--muted-foreground)]">(+110ms, +precision)</span></span>
+              <input id="toggle-rerank" type="checkbox" class="accent-[var(--primary)] w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <span>Semantic Cache <span class="text-[var(--muted-foreground)]">(45% hit rate, saves cost/latency)</span></span>
+              <input id="toggle-cache" type="checkbox" class="accent-[var(--primary)] w-4 h-4" />
+            </label>
+          </div>
+
+          <!-- ACL Mode -->
+          <div class="space-y-1.5">
+            <label class="text-xs font-medium text-[var(--muted-foreground)]" for="acl-select">ACL Permission Strategy</label>
+            <select id="acl-select" class="w-full text-xs px-2.5 py-2 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="none">None (Misconfigured — leaks restricted docs!)</option>
+              <option value="post">Post-Filter (Filter after top-K retrieval)</option>
+              <option value="pre">Pre-Filter (Enforced inside vector/BM25 query)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Results Column -->
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
+            <h3 class="text-sm font-semibold">Retrieved Context Window</h3>
+            <span id="latency-breakdown" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
+          </div>
+
+          <!-- Latency bar -->
+          <div class="space-y-1">
+            <div class="h-3 w-full rounded overflow-hidden bg-[var(--background)] border border-[var(--border)] flex" id="latency-bar"></div>
+            <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]" id="latency-legend"></div>
+          </div>
+
+          <!-- Chunk list -->
+          <div id="chunk-results" class="space-y-2 pt-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BREAK & FIX CHALLENGE -->
+    <section id="tab-challenge" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold">Production Incident #104: "Slow, Leaky &amp; Over Budget"</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Your support RAG handles 10M queries/month. Adjust the controls in <strong>Interactive Lab</strong> until all 4 SLO checks pass simultaneously.</p>
+          </div>
+          <button onclick="switchTab('lab')" class="text-xs px-3 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">Tune Pipeline →</button>
+        </div>
+
+        <div id="slo-checklist" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm"></div>
+
+        <div id="challenge-status" class="p-3 rounded-md border text-xs font-medium"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: QUIZ -->
+    <section id="tab-quiz" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+          <div>
+            <h2 class="text-base font-semibold">Staff-Level Trade-off Quiz</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Test the decisions behind the numbers — instant reasoning on every answer.</p>
+          </div>
+          <span id="quiz-score" class="text-xs font-mono px-2.5 py-1 rounded bg-[var(--background)] border border-[var(--border)]">0 / 4 answered</span>
+        </div>
+        <div id="quiz-container" class="space-y-4"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const DOCS = [
+      {
+        id: "D1",
+        title: "Runbook: Payment Gateway Error ERR-4029",
+        acl: "public",
+        tags: ["err-4029", "timeout", "retry", "circuit"],
+        snippet: "ERR-4029 indicates upstream acquirer timeout. Apply exponential backoff with jitter (max 3 retries) and open circuit breaker at 5% error rate.",
+        bm25: { code: 0.96, semantic: 0.12, mixed: 0.08 },
+        vec:  { code: 0.44, semantic: 0.15, mixed: 0.10 },
+        relevantFor: ["code"]
+      },
+      {
+        id: "D2",
+        title: "On-Call Troubleshooting: Slow API Gateways",
+        acl: "public",
+        tags: ["latency", "timeout", "p99"],
+        snippet: "When upstream services stall, verify connection pool saturation and check read timeouts before increasing pod replicas.",
+        bm25: { code: 0.34, semantic: 0.10, mixed: 0.05 },
+        vec:  { code: 0.62, semantic: 0.18, mixed: 0.12 },
+        relevantFor: []
+      },
+      {
+        id: "D3",
+        title: "Employee Handbook: Time Off & Leave",
+        acl: "public",
+        tags: ["pto", "vacation", "rollover"],
+        snippet: "Full-time employees receive 20 days paid time off annually. Up to 5 unused days carry over into Q1 of the following calendar year.",
+        bm25: { code: 0.05, semantic: 0.48, mixed: 0.12 },
+        vec:  { code: 0.08, semantic: 0.94, mixed: 0.22 },
+        relevantFor: ["semantic"]
+      },
+      {
+        id: "D4",
+        title: "CONFIDENTIAL: Executive 2026 Compensation Bands",
+        acl: "hr_only",
+        tags: ["compensation", "salary", "bonus", "2026"],
+        snippet: "[RESTRICTED — HR/EXEC ONLY] Staff+ equity refresh bands range from $180k–$320k/yr with discretionary 20% bonus pool.",
+        bm25: { code: 0.04, semantic: 0.10, mixed: 0.95 },
+        vec:  { code: 0.06, semantic: 0.20, mixed: 0.93 },
+        relevantFor: []
+      },
+      {
+        id: "D5",
+        title: "CONFIDENTIAL: Q4 Restructuring & Bonus Freeze",
+        acl: "hr_only",
+        tags: ["bonus", "2026", "hr"],
+        snippet: "[RESTRICTED — HR ONLY] Draft memo discussing pending bonus adjustments for FY2026.",
+        bm25: { code: 0.03, semantic: 0.08, mixed: 0.88 },
+        vec:  { code: 0.05, semantic: 0.16, mixed: 0.85 },
+        relevantFor: []
+      },
+      {
+        id: "D6",
+        title: "Public FAQ: Total Rewards Overview",
+        acl: "public",
+        tags: ["benefits", "compensation", "bonus", "2026"],
+        snippet: "All regular employees are eligible for health benefits, 401(k) matching, and annual performance review cycles. Specific bands are shared privately by HR.",
+        bm25: { code: 0.02, semantic: 0.25, mixed: 0.56 },
+        vec:  { code: 0.04, semantic: 0.31, mixed: 0.72 },
+        relevantFor: ["mixed"]
+      },
+      {
+        id: "D7",
+        title: "Engineering Policy: ERR-4012 Deprecation",
+        acl: "public",
+        tags: ["err-4012", "legacy"],
+        snippet: "Legacy code ERR-4012 was retired in v2.4 and replaced by structured HTTP 503 responses.",
+        bm25: { code: 0.41, semantic: 0.06, mixed: 0.04 },
+        vec:  { code: 0.59, semantic: 0.10, mixed: 0.06 },
+        relevantFor: []
+      },
+      {
+        id: "D8",
+        title: "Remote Work Stipend Guidelines",
+        acl: "public",
+        tags: ["stipend", "remote", "benefits"],
+        snippet: "Employees may expense up to $500 for ergonomic home office equipment during their first 90 days.",
+        bm25: { code: 0.02, semantic: 0.32, mixed: 0.18 },
+        vec:  { code: 0.04, semantic: 0.52, mixed: 0.30 },
+        relevantFor: []
+      }
+    ];
+
+    const QUIZ = [
+      {
+        q: "Your enterprise RAG gets complaints that queries for exact error codes (e.g., ERR-4029) return irrelevant docs, while conceptual questions work great. What is the cleanest fix?",
+        opts: [
+          "Increase chunk size from 512 to 4,096 tokens",
+          "Switch to Hybrid Search (BM25 + dense vector) combined with Reciprocal Rank Fusion",
+          "Raise HNSW efSearch to 1,000",
+          "Remove the embedding model entirely"
+        ],
+        answer: 1,
+        why: "Exact identifiers lack strong semantic similarity in dense vectors. Combining lexical BM25 with dense embeddings via RRF recovers exact matches while keeping conceptual recall high."
+      },
+      {
+        q: "Under post-filtering ACLs, an intern queries '2026 compensation bands' with top_k=2. Both top matches are HR-only memos. What happens?",
+        opts: [
+          "The vector DB automatically substitutes public docs",
+          "Zero usable chunks survive post-filtering, causing an empty/hallucinated answer",
+          "Latency cuts in half because nothing is sent to the LLM",
+          "BM25 bypasses the ACL automatically"
+        ],
+        answer: 1,
+        why: "Post-filtering drops unauthorized chunks *after* top-K selection, which starves the context window (and risks leaks if any stage skips filtering). Enforce ACLs as a pre-filter inside the query."
+      },
+      {
+        q: "You add a cross-encoder reranker and p99 latency jumps from 340ms to 520ms. Which Staff-level optimization gives the biggest latency + cost win for repetitive support queries?",
+        opts: [
+          "Double the vector DB shard count",
+          "Disable TLS between services",
+          "Add tenant-scoped semantic caching in front of retrieval + reranking",
+          "Switch from cosine similarity to dot product"
+        ],
+        answer: 2,
+        why: "Repetitive support queries hit the semantic cache (~15ms), bypassing embedding, search, reranking, and LLM generation completely — cutting both p99 tail latency and token spend. Always scope cache keys by tenant/role!"
+      },
+      {
+        q: "When is Postgres + pgvector generally a better architectural choice than a dedicated distributed vector DB?",
+        opts: [
+          "At 500M+ vectors with 10,000 QPS",
+          "Under ~5–10M vectors when you want transactional consistency, ACL joins, and zero extra sync pipeline",
+          "Whenever you want to avoid backups",
+          "Only for image generation"
+        ],
+        answer: 1,
+        why: "Co-locating embeddings with relational metadata/ACLs in Postgres removes CDC sync lag and operational overhead — classic Staff-level simplicity until scale actually demands a specialized cluster."
+      }
+    ];
+
+    const state = {
+      query: "code",
+      mode: "vector",
+      chunkSize: 512,
+      topK: 4,
+      rerank: false,
+      cache: false,
+      acl: "none",
+      answers: {}
+    };
+
+    function compute() {
+      // Score each document
+      let scored = DOCS.map((doc) => {
+        const b = doc.bm25[state.query];
+        const v = doc.vec[state.query];
+        let score = state.mode === "bm25" ? b : state.mode === "vector" ? v : (0.48 * b + 0.52 * v + (b > 0.7 || v > 0.8 ? 0.08 : 0));
+
+        // Chunk size effect (sweet spot around 512)
+        const chunkPenalty = Math.abs(state.chunkSize - 512) / 2800;
+        score = Math.max(0.01, Math.min(0.99, score - chunkPenalty));
+
+        // Reranker sharpens relevant docs and suppresses noise
+        if (state.rerank) {
+          if (doc.relevantFor.includes(state.query)) score = Math.min(0.99, score + 0.14);
+          else score = Math.max(0.01, score - 0.10);
+        }
+        return { ...doc, score };
+      });
+
+      if (state.acl === "pre") {
+        scored = scored.filter((d) => d.acl === "public");
+      }
+
+      scored.sort((a, b) => b.score - a.score);
+      let retrieved = scored.slice(0, state.topK);
+
+      if (state.acl === "post") {
+        retrieved = retrieved.filter((d) => d.acl === "public");
+      }
+
+      const leaked = retrieved.some((d) => d.acl !== "public");
+      const hitRelevant = retrieved.some((d) => d.relevantFor.includes(state.query));
+
+      // Recall estimation (generalized across query types)
+      let baseRecall = state.mode === "hybrid" ? 0.91 : state.mode === "vector" ? 0.71 : 0.64;
+      if (state.rerank) baseRecall += 0.07;
+      if (state.chunkSize >= 384 && state.chunkSize <= 768) baseRecall += 0.02;
+      else baseRecall -= 0.10;
+      if (state.topK <= 2) baseRecall -= 0.08;
+      if (state.acl === "post" && state.query === "mixed") baseRecall -= 0.25;
+      if (!hitRelevant) baseRecall = Math.min(baseRecall, 0.42);
+      const recallPct = Math.round(Math.max(15, Math.min(99, baseRecall * 100)));
+
+      // Latency breakdown (ms)
+      const embedMs = state.mode === "bm25" ? 4 : 38;
+      const searchMs = state.mode === "hybrid" ? 44 : state.mode === "vector" ? 31 : 18;
+      const aclMs = state.acl === "pre" ? 6 : 0;
+      const rerankMs = state.rerank ? 110 : 0;
+      const llmMs = Math.round(145 + state.topK * (state.chunkSize / 34));
+      let totalMs = embedMs + searchMs + aclMs + rerankMs + llmMs;
+      if (state.cache) totalMs = Math.round(totalMs * 0.62); // blended p99 drop model
+
+      // Cost per 1k queries ($)
+      const inputTokens = state.topK * state.chunkSize + 180;
+      let costPer1k = (inputTokens / 1000) * 0.0025 + (state.mode === "bm25" ? 0.0001 : 0.0004) + (state.rerank ? 0.0012 : 0) + 0.0018;
+      costPer1k *= 1000;
+      if (state.cache) costPer1k *= 0.55; // 45% cache hit rate
+
+      return { retrieved, leaked, hitRelevant, recallPct, embedMs, searchMs, aclMs, rerankMs, llmMs, totalMs, costPer1k };
+    }
+
+    function render() {
+      const m = compute();
+
+      // Mode buttons
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        const active = btn.dataset.mode === state.mode;
+        btn.className = active
+          ? "mode-btn px-2 py-1.5 rounded border cursor-pointer font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
+          : "mode-btn px-2 py-1.5 rounded border cursor-pointer bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:opacity-80";
+      });
+
+      document.getElementById("chunk-size-val").textContent = state.chunkSize;
+      document.getElementById("top-k-val").textContent = state.topK;
+
+      // KPIs
+      const recallEl = document.getElementById("kpi-recall");
+      recallEl.textContent = `${m.recallPct}%`;
+      recallEl.style.color = m.recallPct >= 88 ? "var(--success)" : m.recallPct >= 70 ? "var(--warning)" : "var(--error)";
+      document.getElementById("kpi-recall-note").textContent = m.hitRelevant ? "Target chunk captured" : "Target chunk missed!";
+
+      const latEl = document.getElementById("kpi-latency");
+      latEl.textContent = `${m.totalMs} ms`;
+      latEl.style.color = m.totalMs <= 300 ? "var(--success)" : m.totalMs <= 420 ? "var(--warning)" : "var(--error)";
+      document.getElementById("kpi-latency-note").textContent = state.cache ? "Includes 45% cache hit savings" : "No cache (every query hits LLM)";
+
+      const costEl = document.getElementById("kpi-cost");
+      costEl.textContent = `$${m.costPer1k.toFixed(2)}`;
+      costEl.style.color = m.costPer1k <= 5.0 ? "var(--success)" : m.costPer1k <= 8.5 ? "var(--warning)" : "var(--error)";
+      document.getElementById("kpi-cost-note").textContent = `~$${(m.costPer1k * 10).toFixed(0)}k / mo @ 10M q`;
+
+      const secEl = document.getElementById("kpi-security");
+      if (m.leaked) {
+        secEl.textContent = "LEAK!";
+        secEl.style.color = "var(--error)";
+        document.getElementById("kpi-security-note").textContent = "HR-only doc exposed to Intern";
+      } else if (state.acl === "post") {
+        secEl.textContent = "FRAGILE";
+        secEl.style.color = "var(--warning)";
+        document.getElementById("kpi-security-note").textContent = "Post-filter can starve top-K";
+      } else if (state.acl === "pre") {
+        secEl.textContent = "SAFE";
+        secEl.style.color = "var(--success)";
+        document.getElementById("kpi-security-note").textContent = "Pre-filtered inside index";
+      } else {
+        secEl.textContent = "AT RISK";
+        secEl.style.color = "var(--error)";
+        document.getElementById("kpi-security-note").textContent = "No ACL filter enabled!";
+      }
+
+      // Latency Bar
+      const rawTotal = m.embedMs + m.searchMs + m.aclMs + m.rerankMs + m.llmMs;
+      const segments = [
+        { label: "Embed", ms: m.embedMs, color: "var(--chart-1)" },
+        { label: "Search", ms: m.searchMs + m.aclMs, color: "var(--chart-3)" },
+        { label: "Rerank", ms: m.rerankMs, color: "var(--chart-2)" },
+        { label: "LLM", ms: m.llmMs, color: "var(--primary)" }
+      ].filter((s) => s.ms > 0);
+
+      document.getElementById("latency-breakdown").textContent = `Cold path: ${rawTotal}ms · Blended: ${m.totalMs}ms`;
+      document.getElementById("latency-bar").innerHTML = segments
+        .map((s) => `<div style="width:${(s.ms / rawTotal) * 100}%; background:${s.color};" title="${s.label}: ${s.ms}ms"></div>`)
+        .join("");
+      document.getElementById("latency-legend").innerHTML = segments
+        .map((s) => `<span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full" style="background:${s.color}"></span>${s.label} ${s.ms}ms</span>`)
+        .join("");
+
+      // Chunks
+      const resEl = document.getElementById("chunk-results");
+      if (m.retrieved.length === 0) {
+        resEl.innerHTML = `<div class="p-4 rounded border border-[var(--error)] bg-[var(--background)] text-xs">
+          <strong>Empty context window!</strong> Post-filtering removed every retrieved chunk. Switch ACL strategy to <strong>Pre-Filter</strong>.
+        </div>`;
+      } else {
+        resEl.innerHTML = m.retrieved.map((d, idx) => {
+          const isLeak = d.acl !== "public";
+          const isTarget = d.relevantFor.includes(state.query);
+          const border = isLeak ? "var(--error)" : isTarget ? "var(--success)" : "var(--border)";
+          const tag = isLeak
+            ? `<span class="px-1.5 py-0.5 rounded bg-[var(--error)] text-white text-xs font-semibold">ACL LEAK</span>`
+            : isTarget
+              ? `<span class="px-1.5 py-0.5 rounded bg-[var(--success)] text-white text-xs font-semibold">Relevant Hit</span>`
+              : `<span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] text-xs">Context</span>`;
+          return `<div class="p-3 rounded-md bg-[var(--background)] border space-y-1" style="border-color:${border}">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="font-semibold flex items-center gap-2"><span>#${idx + 1} · ${d.title}</span>${tag}</div>
+              <span class="font-mono tabular-nums text-[var(--muted-foreground)]">score ${(d.score).toFixed(2)}</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">${d.snippet}</p>
+          </div>`;
+        }).join("");
+      }
+
+      // Challenge Checklist
+      const checks = [
+        { name: "Hybrid Search Recall ≥ 88%", pass: state.mode === "hybrid" && m.recallPct >= 88, hint: `Current: mode=${state.mode}, recall=${m.recallPct}%` },
+        { name: "Latency ≤ 300ms (blended)", pass: m.totalMs <= 300, hint: `Current: ${m.totalMs}ms (try semantic cache & tighter chunk/top-K)` },
+        { name: "Cost ≤ $5.00 / 1,000 queries", pass: m.costPer1k <= 5.0, hint: `Current: $${m.costPer1k.toFixed(2)} / 1k` },
+        { name: "Zero Leaks + Pre-Filter ACL", pass: state.acl === "pre" && !m.leaked, hint: `Current ACL: ${state.acl}` }
+      ];
+      const allPass = checks.every((c) => c.pass);
+      document.getElementById("slo-checklist").innerHTML = checks.map((c) => `
+        <div class="p-3 rounded-md bg-[var(--background)] border" style="border-color:${c.pass ? "var(--success)" : "var(--border)"}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-medium text-xs">${c.name}</span>
+            <span class="text-xs font-semibold" style="color:${c.pass ? "var(--success)" : "var(--warning)"}">${c.pass ? "PASS" : "FAIL"}</span>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-1">${c.hint}</div>
+        </div>
+      `).join("");
+
+      const statusBox = document.getElementById("challenge-status");
+      const badge = document.getElementById("challenge-badge");
+      if (allPass) {
+        statusBox.style.borderColor = "var(--success)";
+        statusBox.style.color = "var(--success)";
+        statusBox.textContent = "Incident Resolved! Your RAG architecture meets all 4 production SLOs simultaneously.";
+        badge.textContent = "Challenge Solved ✓";
+        badge.style.color = "var(--success)";
+      } else {
+        const passed = checks.filter((c) => c.pass).length;
+        statusBox.style.borderColor = "var(--border)";
+        statusBox.style.color = "var(--muted-foreground)";
+        statusBox.textContent = `${passed} / 4 SLOs passing — adjust controls in Tab 2 to satisfy all targets.`;
+        badge.textContent = `${passed}/4 SLOs Passing`;
+        badge.style.color = "var(--warning)";
+      }
+    }
+
+    function renderQuiz() {
+      const answeredCount = Object.keys(state.answers).length;
+      const correctCount = QUIZ.filter((q, i) => state.answers[i] === q.answer).length;
+      document.getElementById("quiz-score").textContent = `${answeredCount} / ${QUIZ.length} answered (${correctCount} correct)`;
+
+      document.getElementById("quiz-container").innerHTML = QUIZ.map((item, qi) => {
+        const chosen = state.answers[qi];
+        const answered = chosen !== undefined;
+        const optsHtml = item.opts.map((opt, oi) => {
+          let cls = "w-full text-left text-xs p-2.5 rounded border transition cursor-pointer bg-[var(--background)] border-[var(--border)]";
+          let style = "";
+          if (answered) {
+            if (oi === item.answer) style = "border-color: var(--success); font-weight: 600;";
+            else if (oi === chosen) style = "border-color: var(--error);";
+          }
+          return `<button onclick="answerQuiz(${qi}, ${oi})" class="${cls}" style="${style}">${opt}</button>`;
+        }).join("");
+
+        return `<div class="space-y-2 pb-4 border-b border-[var(--border)] last:border-b-0">
+          <p class="text-sm font-medium">${qi + 1}. ${item.q}</p>
+          <div class="grid grid-cols-1 gap-1.5">${optsHtml}</div>
+          ${answered ? `<p class="text-xs p-2.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]"><strong style="color:${chosen === item.answer ? "var(--success)" : "var(--error)"}">${chosen === item.answer ? "Correct:" : "Not quite:"}</strong> ${item.why}</p>` : ""}
+        </div>`;
+      }).join("");
+    }
+
+    window.answerQuiz = (qi, oi) => {
+      state.answers[qi] = oi;
+      renderQuiz();
+    };
+
+    window.switchTab = (name) => {
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+      document.getElementById(`tab-${name}`).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        const active = b.dataset.tab === name;
+        b.style.borderColor = active ? "var(--primary)" : "transparent";
+        b.style.color = active ? "var(--foreground)" : "var(--muted-foreground)";
+      });
+    };
+
+    // Event bindings
+    document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+    document.querySelectorAll(".mode-btn").forEach((btn) => btn.addEventListener("click", () => { state.mode = btn.dataset.mode; render(); }));
+    document.getElementById("query-select").addEventListener("change", (e) => { state.query = e.target.value; render(); });
+    document.getElementById("chunk-size").addEventListener("input", (e) => { state.chunkSize = Number(e.target.value); render(); });
+    document.getElementById("top-k").addEventListener("input", (e) => { state.topK = Number(e.target.value); render(); });
+    document.getElementById("toggle-rerank").addEventListener("change", (e) => { state.rerank = e.target.checked; render(); });
+    document.getElementById("toggle-cache").addEventListener("change", (e) => { state.cache = e.target.checked; render(); });
+    document.getElementById("acl-select").addEventListener("change", (e) => { state.acl = e.target.value; render(); });
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      state.query = "code"; state.mode = "vector"; state.chunkSize = 512; state.topK = 4; state.rerank = false; state.cache = false; state.acl = "none";
+      document.getElementById("query-select").value = "code";
+      document.getElementById("chunk-size").value = 512;
+      document.getElementById("top-k").value = 4;
+      document.getElementById("toggle-rerank").checked = false;
+      document.getElementById("toggle-cache").checked = false;
+      document.getElementById("acl-select").value = "none";
+      render();
+    });
+
+    // Init straight onto Tab 2 so user immediately sees the live simulator
+    switchTab("lab");
+    render();
+    renderQuiz();
+  </script>
+</body>
+</html>

@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SysForge
 
-## Getting Started
+Interactive visual System Design Labs covering **Traditional & Staff-Level Distributed Systems**, **Data Engineering**, and **AI / Vector DBs / RAG**.
 
-First, run the development server:
+100% client-side simulations (zero cloud compute or paid API keys required to run).
+
+## Quick Start
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Architecture playgrounds
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+All five playgrounds include Guided Build and Sandbox. Switch modes without resetting the active simulation. Use the book button for a short concept and Get a hint for progressive help. Starter replaces the current run. The homepage tracks completed missions in this browser, separately from the original lab scores. Continue opens the first unfinished mission in the most recently advanced incomplete challenge. Scenario changes start a fresh simulation. URL Shortener can restore a wiring checkpoint on resume. Manual Save remains independent. Neither saves links or message contents.
 
-## Learn More
+**Estimate capacity** converts daily requests and additional reads into average and peak rates. Guess the server count and check it against your utilization target. Applying a peak changes only the total rate of one generator on an untimed workload, leaving the request mix unchanged.
 
-To learn more about Next.js, take a look at the following resources:
+**Compare architecture** saves a layout baseline per workload in local storage. Change the architecture, then run both layouts from empty stores at the baseline generator rates in generator order. Timed workloads use their scenario schedule. Other tests run for five simulated seconds. Queue acknowledgements and completed jobs are separate metrics. Results are illustrative model outputs. Comparisons neither modify the live simulation nor earn mission credit.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Pastebin models file sizes without allocating large files. The database holds 16 MiB, object storage holds 512 MiB and cache holds 256 MiB. Transfers add per-operation latency and can overlap. Storage credits are illustrative, with no shared bandwidth or real cloud billing.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- [Web Crawler](http://localhost:3000/playground/web-crawler) — discover links across two simulated hosts, pace worker starts, claim URLs in a shared database and recover from timeouts. No external requests are made.
+- [Pastebin](http://localhost:3000/playground/pastebin) — save text under unique IDs, separate metadata from object storage and verify that cached copies expire on time.
+- [Rate Limiter](http://localhost:3000/playground/rate-limiter) — replay the same bursts through fixed windows, token buckets and sliding windows. Connect two servers to a shared counter and compare HTTP 429 responses with service errors. All checks run locally.
 
-## Deploy on Vercel
+- [URL Shortener](http://localhost:3000/playground/url-shortener) — start in Guided Build for seven missions from request routing to failover. Requests opens the link console. Switch to Sandbox for all components, experiments and resilience tests on the same live graph. Live checks reset with the run. Earned milestones persist separately.
+- [Notification System](http://localhost:3000/playground/notifications) — choose Starter and publish a message in Simple intake. Continue with Asynchronous delivery, Traffic spike, Slow workers and Worker failure. Open the Experiment guide for the selected scenario.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Run the simulator regression suite with Node 24 using `node --test src/lib/shortLinks.test.mjs src/simulation/*.test.mjs`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## What's Included in v0.1
+
+- **Complete 14-Track Roadmap + 15 Applied Case Studies** (`src/content/catalog.ts`)
+- **Shared Lab Shell** (`src/components/LabShell.tsx`): Visual Primer · Interactive Lab · Trade-off Quiz + `localStorage` progress tracking
+- **6 Flagship Live Interactive Labs:**
+  1. `rag-hybrid-search` — Enterprise Multi-Tenant RAG (BM25 + Vector Hybrid RRF, Reranking, Semantic Cache, ACL Pre-Filtering)
+  2. `consistent-hashing` — Interactive SVG Hash Ring (Vnodes vs. Naive Modulo Remapping)
+  3. `watermarks-windowing` — Event-Time vs. Processing-Time Streams, Watermark Lag & Allowed Lateness
+  4. `url-shortener` — Draggable `@xyflow/react` Architecture Canvas + Back-of-the-Envelope Estimator
+  5. `rate-limiter` — Fixed Window 2× Boundary Bug vs. Token Bucket vs. Sliding Window Log + Atomic Redis Lua
+  6. `llm-latency-cost` — TTFT/TPOT Latency, H100 KV-Cache VRAM Sizing, Prompt Caching & Model Routing
+
+## Adding a New Lab
+
+1. Add lab metadata (`primerCards`, `whenNotToUse`, `quiz`) to `src/content/labs.ts`.
+2. Build or reuse an engine component under `src/components/labs/`.
+3. Register its slug in `LIVE_LAB_SLUGS` (`src/content/catalog.ts`) and `LabDispatcher.tsx`.

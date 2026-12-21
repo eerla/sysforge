@@ -1,26 +1,44 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0b0d14;
+  --foreground: #eef1f7;
+  --surface: #121622;
+  --surface-2: #1b2133;
+  --border: #262e45;
+  --muted: #93a0b8;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* React Flow theme integration */
+.react-flow__node {
+  color: #eef1f7 !important;
+}
+.react-flow__controls button {
+  background: #121622 !important;
+  color: #eef1f7 !important;
+  border-color: #262e45 !important;
+}
+.react-flow__controls button svg {
+  fill: #eef1f7 !important;
+}
+.react-flow__attribution {
+  background: transparent !important;
+  color: #64748b !important;
 }

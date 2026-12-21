@@ -1,0 +1,28 @@
+.panel{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);margin-top:12px;padding:16px 18px;background:#111b2a;border:1px solid #30445c;border-radius:14px;font-size:13px;line-height:1.55;color:#dce9f9}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.metrics div{padding:8px 12px;border-radius:8px;background:#1a273d}
+.metrics b{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+.legend,.readout,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.metrics div:first-child b,.legend span:first-of-type,.panel summary{color:#76e8c4}
+.metrics div:nth-child(2) b,.legend span:last-of-type{color:#ffc078}
+.legend small{margin-left:auto}
+.timeline{display:grid;grid-template-columns:repeat(60,minmax(0,1fr));gap:3px}
+.timeline i,.panel .timeline button[data-ok]{display:grid;place-items:center;height:32px;padding:0;font-size:11px;border:0;border-radius:4px;background:#223049}
+.panel .timeline button[data-ok=true]{background:#185049;color:#9dfbdd}
+.panel .timeline button[data-ok=false]{background:#5a3826;color:#ffc585}
+.panel .timeline button[aria-pressed=true]{outline:2px solid #f2f6ff}
+.readout{font-variant-numeric:tabular-nums;min-height:36px}
+.goal{background:#12332f;color:#a1f5d8;padding:8px 12px;border-radius:7px}
+.goal[data-review=true]{background:#452d25;color:#ffd5ba}
+.panel details{margin:0}
+.actions{margin:8px 0}
+@media(max-width:1100px){.timeline{grid-template-columns:repeat(30,minmax(0,1fr))}}
+@media(max-width:720px){.metrics{grid-template-columns:1fr 1fr}.timeline{grid-template-columns:repeat(10,minmax(0,1fr))}.panel{padding:12px}.legend small{margin:0}}
+.budget{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;background:#081522;border:1px solid #334660;padding:12px;border-radius:10px}
+.tokens{display:flex;gap:4px;margin:7px 0}
+.tokens i{width:22px;height:19px;border-radius:5px;overflow:hidden;background:#314760}
+.tokens span{height:100%;display:block;background:#70e7c1;transition:width .18s}
+.axis{margin:7px 5px;position:relative;height:23px;background:#1b2b41}
+.axis i{position:absolute;inset:0 0 0 auto;border-left:2px solid #ffd176;background:#39778755}
+.axis span{position:absolute;bottom:2px;height:8px;width:4px;background:#ffaf6c;border-radius:4px}
+.axis span[data-pass=true]{top:2px;background:#70e7c1}

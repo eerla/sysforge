@@ -1,0 +1,197 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { ArrowRight, Link2, Pause, Play, RotateCcw } from "lucide-react";
+import type { RequestPanelProps } from "@/components/simulator/Playground";
+import { explainFailure } from "./explainFailure";
+import type { Trace } from "@/simulation/engine";
+import s from "./links.module.css";
+
+const captions: Record<string,string> = {
+  coordinate:"Notify peer app", deleted:"Record deleted", absent:"Already empty",
+  create:"Submit destination", redirect:"Open short link", update:"Change destination",
+  invalidate:"Remove cached copy", route:"Forward request", insert:"Insert unique code",
+  get:"Look up code", hit:"Found mapping", miss:"No mapping", put:"Write mapping",
+  stored:"Mapping saved", delete:"Delete copy", invalidated:"Cache cleared for this code",
+  reply:"Return to app", response:"Send response", success:"Delivered",
+};
+function withResponses(trace:Trace) {
+  const committed=trace.steps.some(h=>h.kind==="database" && ["stored","deleted"].includes(h.action));
+  const steps=trace.steps.map((step,i)=>{
+    const h={...step,step:i+1,total:trace.steps.length,previous:trace.steps[i-1]?.frame};
+    if(!h.failure) return {...h,status:undefined,explanation:undefined};
+    const {status,message}=explainFailure(trace,h.failure);
+    const client=h.action==="client-error";
+    const label=client ? "Client · "+status : h.action==="failure" ? "Operation failed"
+      : h.action==="coordination-failed" ? "Cache synchronization failed"
+      : h.kind==="app" ? "Dependency failed" : status;
+    const warning=committed?" Database changed. Check cached copies before retrying.":"";
+    return {...h,status:label,explanation:client?message+warning:undefined};
+  });
+  return {...trace,steps};
+}
+
+function valid(value:string) {
+  try {
+    const u=new URL(value);
+    return ["https:","http:"].includes(u.protocol) && !u.username && !u.password;
+  } catch { return false; }
+}
+
+const strategies = {
+  invalidate:["Database + invalidate caches","Write once, then remove each cached copy. The next open reads the database."],
+  database:["Database only","Leave caches untouched. Open the link again to see whether a stale copy is served."],
+  refresh:["Database + update caches","Write once, then populate every connected cache with the new destination."],
+  ttl:["Wait for TTL","Same write as database only. Advance simulated time to see old copies expire at their own deadlines."],
+};
+type Strategy = keyof typeof strategies;
+type Run = { trace: ReturnType<typeof withResponses>; code:string; type:string; revision:number };
+export function LinkConsole({sources,send,inspect,copies,elapse,highlight,revision,running,trafficKeys,profile}:RequestPanelProps) {
+  const [strategy,setStrategy]=useState<Strategy>("invalidate");
+  const [confirm,setConfirm]=useState("");
+  const [destination,setDestination]=useState("https://example.com/summer-concert");
+  const [alias,setAlias]=useState("");
+  const [created,remember]=useState<string[]>([]);
+  const [source,choose]=useState("");
+  const [code,setCode]=useState(()=>sources.some(id=>trafficKeys(id).includes("gig7"))?"gig7":"");
+  const [last,setLast]=useState<Run>();
+  const [index,seek]=useState(0);
+  const [playing,play]=useState(false);
+  const [error,warn]=useState("");
+  const origin=sources.includes(source)?source:sources[0];
+  const targets=origin?trafficKeys(origin):[];
+
+  const steps=last?.trace.steps??[];
+  const active=last && code===last.code && revision===last.revision && !running;
+  const result=last?.trace.result;
+  const replaying=active && index<steps.length-1;
+  const records=active ? steps[index].storage??[] : code?copies(code):[];
+  const live=copies(code);
+  const deadlines=live.flatMap(r=>r.remainingMs===null?[]:[r.remainingMs]);
+  const expiry=deadlines.length?Math.min(...deadlines):0;
+  const cacheChanges=steps.filter(h=>h.kind==="cache" && ["stored","invalidated","absent"].includes(h.action));
+
+  const changes=cacheChanges.map(h=>h.node+" "+(h.action==="absent"?"already empty":h.action)).join(" · ");
+
+  useEffect(()=>{
+    if(!active || !playing || !last) return;
+    const timer=setTimeout(()=>{
+      if(index+1>=last.trace.steps.length){play(false);return}
+      seek(index+1);
+      highlight(last.trace.steps[index+1]);
+    },620);
+    return ()=>clearTimeout(timer);
+  },[index,playing,last,highlight,active]);
+
+  function move(i:number,auto=false) {
+    seek(i);play(auto);highlight(steps[i]);
+  }
+  function submit(type:string, selected=code) {
+    setConfirm("");
+    const write=type==="create" || type==="update";
+    if(write && !valid(destination)) return warn("Enter a complete http or https address without credentials.");
+    let key=selected.trim().replace(/^(?:https?:\/\/)?sf\.test\//i,"");
+    if(type==="create"){
+      key=alias.trim();
+      if(!key) {
+        let i=created.length+1;
+        do { key="s"+(100000+i++).toString(36); } while(inspect(key).length);
+      }
+    }
+    if(!/^[a-zA-Z0-9_-]{1,48}$/.test(key)) return warn("Use a code with 1–48 letters, numbers, underscores or dashes.");
+    const trace=withResponses(send(origin,{type,key,strategy,value:write?destination.trim():undefined}));
+    if(type==="create" && trace.result?.ok){
+      remember([key,...created.filter(k=>k!==key)]);
+      setAlias("");
+    }
+    if(type==="delete" && trace.steps.some(h=>h.action==="deleted")) remember(created.filter(k=>k!==key));
+    setCode(key);
+    warn("");
+    setLast({trace,code:key,type,revision});
+    seek(0);play(true);highlight(trace.steps[0]);
+  }
+  const cacheRead=steps.find(h=>h.action==="get" && h.kind==="cache");
+  const mismatch=records.some(a=>a.kind==="cache" && a.value!==undefined && !records.some(b=>b.kind==="database"&&a.value===b.value));
+  return <section className={s.panel}>
+    <div className={s.head}><Link2 size={17}/>Try one request
+      <small>Simulation only · Sending pauses load traffic. Reset clears links.</small>
+      {sources.length>1&&<select aria-label="Request source" value={origin} onChange={e=>choose(e.target.value)}>
+        {sources.map(id=><option key={id}>{id}</option>)}
+      </select>}
+    </div>
+    <div className={s.forms}>
+      <form onSubmit={e=>{e.preventDefault();submit("create")}}>
+        <input aria-label="Destination URL" placeholder="https://example.com" value={destination} onChange={e=>setDestination(e.target.value)}/>
+        <input aria-label="Custom code" placeholder="Code (optional)" value={alias} maxLength={48} onChange={e=>setAlias(e.target.value)}/>
+        <button className={s.create} disabled={!origin}>Create link</button>
+      </form>
+      <form onSubmit={e=>{e.preventDefault();submit("redirect")}}>
+        <small>sf.test/</small><input aria-label="Short link" list="created-links" placeholder="Code or short URL" value={code} onChange={e=>{setConfirm("");setLast(undefined);highlight(undefined);setCode(e.target.value.replace(/^(?:https?:\/\/)?sf\.test\//i,""))}}/>
+        <datalist id="created-links">{created.map(k=><option value={k} key={k}/>)}</datalist>
+        <button disabled={!origin||!code}>Open link <ArrowRight size={14}/></button>
+      </form>
+    </div>
+    {!origin&&<small>Build a request path below or choose Starter to try the sample address.</small>}
+    {origin && !replaying && <small className={s.result}>
+      {profile===2?"One-use tickets creates and opens its own links.":
+        targets.length ? `Redirects from ${origin} → ${targets.slice(0,3).map(k=>"sf.test/"+k).join(", ")}${targets.length>3?" and "+(targets.length-3)+" more":""}. Your links take priority.`
+        :"Create a link to direct reads to it. Otherwise, Run starts with writes until a link is stored."}
+    </small>}
+    {error&&<p role="alert">{error}</p>}
+    {last && result && !replaying && <div className={s.result} role="status">
+      <b>sf.test/{last.code}</b>
+      {!result.ok?<div className={s.failure}><strong>{steps.at(-1)?.status}</strong> {steps.at(-1)?.explanation}</div>:
+        last.type==="redirect"?<>
+          <span>302 → {result.value}</span>
+          {valid(result.value??"")&&<a href={result.value} target="_blank" rel="noopener noreferrer">Visit destination ↗</a>}
+        </>:<span>{last.type==="create"?"201 · Link created":last.type==="update"?"Database updated":last.type==="delete"?"Link deleted":"Database unchanged"}</span>}
+      {changes && last.type!=="redirect" && <small>{changes}</small>}
+      <small>{last.trace.elapsedMs} ms simulated</small>
+      {result.ok && last.type==="redirect" && cacheRead && <small>{steps.some(h=>h.action==="miss")?"Cache miss · Read from storage and fill cache":"Cache hit · No database read"}</small>}
+    </div>}
+    {active && <div className={s.replay}>
+      <button aria-label="Replay request" onClick={()=>move(0,true)}><RotateCcw size={14}/></button>
+      <button aria-label={playing?"Pause replay":"Play replay"} onClick={()=>move(!playing&&index===steps.length-1?0:index,!playing)}>{playing?<Pause size={14}/>:<Play size={14}/>}</button>
+      <button aria-label="Previous step" disabled={index===0} onClick={()=>move(index-1)}>←</button>
+      <input type="range" aria-label="Request step" min="0" max={steps.length-1} value={index} onChange={e=>move(+e.target.value)}/>
+      <button aria-label="Next step" disabled={index===steps.length-1} onClick={()=>move(index+1)}>→</button>
+      <small>{index+1}/{steps.length} · {steps[index].ms} ms</small>
+      <b className={steps[index].failure?s.failure:undefined}>{steps[index].node} · {steps[index].status ?? (steps[index].kind==="cache" && ["hit","miss"].includes(steps[index].action)
+        ? "CACHE "+steps[index].action.toUpperCase()
+        : steps[index].kind==="database" && steps[index].action==="update" ? "DATABASE UPDATE"
+        : captions[steps[index].action]??steps[index].action)}</b>
+      <button onClick={()=>move(steps.length-1)}>Show result</button>
+    </div>}
+    {code&&<div className={s.storage}>
+      <strong>{replaying?"Replay":"Stored copies"} · {code}</strong>
+      {records.length===0&&<small>No entry for this code</small>}
+      {records.map(r=><span key={r.id}><b>{r.id}</b> · {r.value??"Empty"} {r.remainingMs!==null&&" · "+Math.ceil(r.remainingMs/1000)+"s TTL"} {!r.online&&" · offline"}</span>)}
+      {!replaying && last?.type==="create" && result?.ok && last.code===code && <small>Open twice to compare the paths. Connect a cache to the app to reuse the first lookup.</small>}
+      {mismatch&&<em>Cache differs from storage.</em>}
+    </div>}
+    {code&&<div className={s.manage}>
+      <label>Update strategy
+        <select value={strategy} onChange={e=>setStrategy(e.target.value as Strategy)}>
+          {Object.entries(strategies).map(([id,[name]])=><option key={id} value={id}>{name}</option>)}
+        </select>
+      </label>
+      <small>{strategies[strategy][1]} Caches are grouped by shared database.</small>
+      <div className={s.result}>
+        <button disabled={!origin} onClick={()=>submit("update")}>Update destination</button>
+        <button disabled={!origin} onClick={()=>submit("invalidate")}>Invalidate caches</button>
+        {strategy==="ttl" && <button disabled={!expiry} onClick={()=>{elapse(expiry);setLast(undefined)}}>Advance to next expiry ({expiry} ms)</button>}
+        {confirm===code ? <>
+          <button className={s.danger} onClick={()=>submit("delete")}>Confirm delete {code}</button>
+          <button onClick={()=>setConfirm("")}>Cancel</button>
+        </>:<button disabled={!origin} className={s.danger} onClick={()=>setConfirm(code)}>Delete short URL</button>}
+      </div>
+      <small>Update uses the destination field above. Invalidation keeps the database record. Deletion removes the record and invalidates its caches.</small>
+    </div>}
+    {created.length>0&&<details><summary>My links ({created.length}) · creation history</summary>
+      <div className={s.result}>{created.map(k=><button key={k} disabled={!origin} onClick={()=>submit("redirect",k)}>sf.test/{k}</button>)}</div>
+    </details>}
+  </section>;
+}
+
+
+

@@ -1,0 +1,35 @@
+.lab{margin-top:12px;display:grid;gap:10px;min-width:0;padding:15px 18px;border-radius:14px;border:1px solid #30435e;background:#111927;font-size:13px;line-height:1.5}
+.dashboard,.tiles{display:grid;gap:10px}
+.tiles strong{display:block}
+.lab p{color:#d9e7f9}
+.dashboard{grid-template-columns:1fr 1.3fr;gap:22px;align-items:center}
+.row,.facts,.lab form,.details{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.row{justify-content:space-between}
+.row b,.lab summary{color:#8de8d2}
+.graph{display:grid;grid-template-columns:repeat(140,minmax(0,1fr));align-items:end;height:72px;border-bottom:1px solid #456079;background:linear-gradient(90deg,#0a111f 85.71%,#1c3042 85.71%);margin:6px 0}
+.graph i{background:#ffa967;min-height:2px}
+.graph i[data-busy=false]{background:#74e7ce}
+.graph i[data-drain=true]{background:#9fbafe}
+.tiles{grid-template-columns:repeat(3,1fr);gap:6px}
+.tiles div{background:#1a263b;border-radius:8px;padding:5px 10px}
+.tiles strong{font-size:18px;font-variant-numeric:tabular-nums}
+.facts{color:#a7bad5;font-size:12px;column-gap:20px}
+.goal{background:#14302f;padding:7px 10px;border-radius:7px;color:#9cebd7}
+.goal[data-failed=true]{background:#39262d;color:#ffc5b7}
+.details{align-items:flex-start;gap:6px 20px}
+.details details{margin:0;min-width:0;overflow-wrap:anywhere}
+.details details[open]{flex-basis:100%}
+.lab input,.lab select{background:#0c1321;border:1px solid #394e6a;border-radius:7px;padding:8px;max-width:100%;color:white}
+.lab form{margin:6px 0}
+.lab ol{max-height:150px;overflow:auto}
+.lab li{padding:3px 0;border-bottom:1px solid #27354c}
+@media(max-width:800px){.dashboard{grid-template-columns:1fr}.lab{padding:12px}.tiles div{padding:5px}}
+.mail{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.mail>div{border:1px solid #334962;border-radius:10px;background:#0c1524;padding:12px;max-height:142px;overflow:auto;overflow-wrap:anywhere}
+.route{display:flex;gap:4px;margin:8px 0;flex-wrap:wrap}
+.route span{padding:4px 8px;background:#22334b;color:#b5c6dd;border-radius:5px;font-size:12px}
+.route [data-lit=true]{background:#164d43;color:#90f5db}
+.waiting{display:flex;gap:3px;align-items:center;flex-wrap:wrap;font-size:12px}
+.waiting i{width:7px;height:12px;border-radius:2px;background:#27364e}
+.waiting i[data-busy=true]{background:#ffc476}
+.waiting span{padding:0 5px}

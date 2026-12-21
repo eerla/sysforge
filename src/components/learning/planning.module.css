@@ -1,0 +1,19 @@
+.panel{margin-top:10px;color:#c1cee3;line-height:1.55;font-size:13px}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel .actions button[aria-expanded=true]{color:#75ebca;border-color:#52ae99}
+.sheet{margin-top:8px;background:#111b2b;padding:16px;border:1px solid #30445f;border-radius:12px;overflow-wrap:anywhere}
+.sheet p{margin:6px 0 12px}
+.sheet h3,.sheet b{color:#eff6ff;font-size:15px;font-weight:600}
+.sheet small{display:block;margin:5px 0}
+.estimator,.report{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:20px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:12px 0}
+.fields input{display:block;width:100%;min-width:0;background:#08111e;border:1px solid #415272;color:#fff;border-radius:7px;padding:7px;margin-top:4px}
+.result{background:#0a1422;border-radius:10px;padding:16px}
+.result strong{display:block;font-size:24px;color:#75ebca;margin:10px 0}
+.report{margin-top:16px}
+.scroll{overflow:auto;min-width:0}
+.report table{width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}
+.report th,.report td{text-align:right;padding:6px 9px;border-bottom:1px solid #2b3950}
+.report th{font-weight:500}
+.report th:first-child{text-align:left}
+.report td:last-child{color:#83ebce}

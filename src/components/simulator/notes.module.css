@@ -1,0 +1,21 @@
+.guide{margin-top:14px;padding:10px 14px;border:1px solid #30475a;background:#111e2b;border-radius:12px;font-size:13px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.guide .bar button,.guide strong,.guide summary{color:#83eaca}
+.guide .bar a{display:flex;align-items:center;gap:4px;color:#acd4ff;margin-left:auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.guide select,.sheet textarea,.publish input,.publish select{color:#eef5ff;background:#0a1322;border:1px solid #3a506d;border-radius:7px;padding:8px;max-width:100%;min-width:0}
+.guide select{margin:12px 12px 8px 0}
+.sheet{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:14px 0 6px;margin-top:6px;border-top:1px solid #31465b;line-height:1.55}
+.sheet p{color:#dbe7f7;margin:5px 0 9px}
+.sheet ol{list-style:decimal;padding-left:20px;color:#bdcfe6}
+.sheet li{margin:6px 0}
+.sheet li::marker{color:#83eaca}
+.sheet textarea{display:block;width:100%;margin-top:5px;resize:vertical}
+.sheet details{margin-top:6px}
+.publish{margin-top:12px;border-radius:12px;padding:14px;background:#131b2a;border:1px solid #314058;display:grid;gap:10px}
+.publish form,.trace{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.publish input{flex:1 1 220px}
+.publish b{color:#83eaca}
+.publish [data-error=true]{color:#ff98a6}
+.trace{overflow-wrap:anywhere;font-size:13px}
+@media(max-width:700px){.sheet{grid-template-columns:1fr;gap:10px}.guide .bar a{margin-left:0}}

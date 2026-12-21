@@ -1,0 +1,138 @@
+import {problemMessage} from "./explainFailure.ts";
+import {dependencies,type Course,type Context} from "../../../components/learning/course.ts";
+
+function routing(c:Context){
+  const sources=c.nodes.filter(n=>n.type==="traffic");
+  const routers=sources.flatMap(n=>dependencies(c,n.id,"balancer"));
+  const apps=[...sources,...routers].flatMap(n=>dependencies(c,n.id,"app"));
+  return {sources,routers,apps,ready:apps.some(n=>dependencies(c,n.id,"database").length)};
+}
+
+export const course:Course={
+  id:"url-shortener",
+  coach(c,node,progress){
+    const m=c.stats.metrics[node.id];
+    const mission=course.missions[c.stage??0].id;
+    const active=progress.diagnosis;
+    const outgoing=dependencies(c,node.id,"app").filter(n=>c.stats.metrics[n.id].online);
+    const capacity=m.capacity.toLocaleString("en-US")+"/s";
+    if(!m.online) return {metric:"Offline",tip:"Watch where the next request goes. Bring this node online to restore its capacity."};
+    if(mission==="load"){
+      const incident=active?.incident;
+      const diagnosing=incident && active.answer!==incident.id;
+      if(active?.recovered && incident?.id===node.id) return {metric:m.backlog+" waiting · "+capacity,
+        tip:m.backlog?"The queue has started growing again. Compare demand with capacity.":"The queue drained while requests kept arriving. What gave this component room to catch up?"};
+      if(node.type==="traffic") return {metric:capacity+" incoming",tip:diagnosing?
+        "This is demand. Compare the waiting counts on the nodes receiving it.":
+        "Requests / sec controls incoming demand. Press Apply to change it, then Run."};
+      return {metric:m.backlog+" waiting · "+capacity,tip:diagnosing?
+        "At the pause, this node has "+m.backlog+" waiting. Compare that with the 20-request threshold.":
+        incident?.id===node.id?"Peak queue "+m.peakQueue+". To drain it, service must outpace arrivals. Apply a change and Run.":
+        "Capacity is the maximum service rate. Watch the waiting count when demand increases."};
+    }
+    const count=c.edges.filter(e=>e.includes(node.id)).length;
+    if(mission==="wire") return {metric:count+(count===1?" connection":" connections"),
+      tip:node.type==="traffic"?"Select an application under Connect to.":node.type==="app"?"Check that the app can receive traffic and reach storage.":"The app needs a path to this store. Connect from the app’s green output."};
+    if(node.type==="cache") return {metric:m.hits+" hits · "+m.misses+" misses",
+      tip:mission==="fresh"?"Compare this copy with the database after changing the destination.":"Open the same code twice in Requests. Which open reaches storage?"};
+    if(node.type==="database") return {metric:m.finished+" operations",
+      tip:mission==="link"?"Create a link in Requests and find its code in this store.":"Compare reads here before and after opening the same code again."};
+    if(node.type==="balancer") return {metric:outgoing.length+" online apps",tip:"Watch which application receives each open. Only connected, healthy apps can serve it."};
+    if(node.type==="app" && (mission==="share" || mission==="survive"))
+      return {metric:m.finished+" processed",tip:"Compare both app counts after each open. Check the remaining route when one goes offline."};
+    return {metric:m.finished+" processed",tip:"Open Requests for a single trace. Run generates background traffic."};
+  },
+  failure:problemMessage,
+  missions:[
+    {id:"wire",title:"Wire a service",concept:"path",add:["traffic","app","database"],
+      goal:"Fans need a short link for a concert. Build a path that receives a request, handles it and remembers the destination.",
+      hints:["Who sends the request? Which component keeps a record?","Tap components to add them. Select a node and use Connect to, or drag green to blue.","Connect Traffic generator → Application server → Database. Starter also builds this path."],
+      lesson:"The client can reach an app with storage. Now prove the path works."},
+    {id:"link",title:"Create and open",concept:"persistence",
+      goal:"Save a concert address and open the same short code. Use Requests for individual actions. Run generates background traffic.",
+      hints:["A record has two parts, a short code and its destination.","Open Requests. Keep the example address or enter your own. A blank code generates one.","Choose Create link, then Open link. Inspect the database to see the saved pair."],
+      lesson:"You created a record and used it in a separate request."},
+    {id:"load",title:"Find the limit",concept:"capacity",
+      goal:"Ticket sales open. Fans report slow redirects. Reproduce the delay and get links opening smoothly again.",
+      exercise:{
+        target:"database",demand:1200,threshold:20,
+        prompt:"At 1,200 requests/s, where will fans start waiting?",
+        prediction:["Application server","Database","Neither"],
+        investigate:"Use Default load and the original three components. If nothing backs up, check capacities or try Starter before predicting again.",
+        repair:"Change one setting, then Run. Clear this queue without shifting the bottleneck. Keep requests succeeding for one simulated second.",
+        reflection:"Reducing demand gives the store time to catch up but serves fewer fans. Extra capacity costs more. Which would you choose if sales stayed busy?",
+        recoveryHints:["Compare requests per second entering the system with the rate the busy node can handle.",
+          "To drain existing work, processing must temporarily outpace arrivals. Which side can you change?",
+          "Set the database Capacity / sec to 1,500 or lower the generator to 500/s. Apply and Run. Keep the original wiring online."]
+      },
+      hints:["Select the traffic generator. Use Requests / sec and Apply to change demand.",
+        "Compare the capacity on each node with incoming traffic. Look for a growing queue.",
+        "With Starter and Default load, set the generator to 1,200/s, Apply and Run. The database handles 1,000/s, so select its name when the run pauses."],
+      lesson:"Recovery verified. The queue stayed clear while the database processed work and requests succeeded."},
+    {id:"hit",title:"Reuse a read",concept:"cache",add:["cache"],
+      goal:"Make a repeated open skip the database. Observe a cache fill followed by a hit for the same code.",
+      hints:["Which component can keep a temporary copy close to the app?","Connect a cache directly to the app. Keep the database wire.","Pause traffic. In Requests, create a fresh code and open it twice. Compare the two replays."],
+      lesson:"The second open used the saved copy and avoided a database read."},
+    {id:"fresh",title:"Change venue",concept:"freshness",
+      goal:"Change the destination of a cached link. Remove its old copy and verify that a new open reaches the new venue.",
+      hints:["Open a link first so the cache contains its address.","Edit Destination URL. Look at the update strategies below the stored copies.","With a warm cache, enter https://example.com/winter, choose Database + invalidate caches, Update destination, then Open link."],
+      lesson:"Removing the old copy forced the next read to fetch the new address."},
+    {id:"share",title:"Share traffic",concept:"scale",add:["balancer"],
+      goal:"Route successful opens of one code through two different app servers behind the same load balancer.",
+      hints:["A second app needs both incoming traffic and access to the same data.","Select the traffic generator. Remove its direct app wire using ×. Put a load balancer in between.","Wire traffic → balancer → both apps. Connect both apps to the same database. Open the same code twice."],
+      lesson:"Two apps answered for the same link. The database is still shared."},
+    {id:"survive",title:"Lose a server",concept:"failover",
+      goal:"Take one of the two serving apps offline and confirm the same short link still opens through the survivor.",
+      hints:["Choose an app that handled a successful open, not the database.","Keep both balancer wires. Use Take offline on one app.","Open the same link again through the balancer. Watch which app handles it. Bring the other app back online afterwards."],
+      lesson:"The healthy server took over. Try a database outage in Sandbox to find a remaining dependency."}
+  ],
+  observe(previous,c,event){
+    const done=new Set(previous.done);
+    const facts={...previous.facts};
+    if(routing(c).ready) done.add("wire");
+    if(event?.trace.result?.ok){
+      const {request:{type,key},trace:{steps,result}}=event;
+      if(type==="create") facts.created=key;
+      if(type==="update" && steps.some(h=>h.kind==="cache" && h.action==="invalidated")){
+        const old=steps[0].storage?.find(r=>r.kind==="cache" && r.value!==undefined);
+        if(old && old.value!==event.request.value){
+          facts.changed=key;
+          facts.destination=event.request.value!;
+        }
+      }
+      if(type==="redirect"){
+        if(facts.created===key) done.add("link");
+        if(steps.some(h=>h.kind==="cache" && h.action==="stored")) facts.filled=key;
+        if(facts.filled===key && steps.some(h=>h.kind==="cache" && h.action==="hit")) done.add("hit");
+        if(facts.changed===key && result.value===facts.destination && steps.some(h=>h.kind==="database" && h.action==="hit")) done.add("fresh");
+        const router=steps.find(h=>h.kind==="balancer")?.node;
+        const app=steps.find(h=>h.kind==="app" && h.from===router)?.node;
+        if(router && app){
+          const peers=dependencies(c,router,"app");
+          const group=JSON.stringify([router,key,result.value]);
+          if(facts.group===group && facts.app!==app && peers.some(p=>p.id===facts.app && c.stats.metrics[p.id].online)){
+            done.add("share");
+            facts.pair=group;
+            facts.first=facts.app;
+            facts.second=app;
+          }
+          const pair=[facts.first,facts.second];
+          if(facts.pair===group && pair.includes(app) && peers.some(p=>pair.includes(p.id)&&!c.stats.metrics[p.id].online)) done.add("survive");
+          facts.group=group; facts.app=app;
+        }
+      }
+    }
+    return {...previous,done:[...done],facts};
+  },
+  advise(c){
+    const {sources,routers,apps,ready}=routing(c);
+    if(!sources.length) return "Start with a traffic generator. It represents the fans.";
+    if(!apps.length) return routers.length?"The balancer needs an application server to receive requests.":"The client has no destination. Select it and use Connect to to choose a server.";
+    if(!ready) return "The app can receive requests but has nowhere to save links. Connect it to a database.";
+    const busy=c.nodes.find(n=>c.stats.metrics[n.id]?.backlog>=20);
+    if(busy && course.missions[c.stage??0]?.id!=="load") return busy.id+" has "+c.stats.metrics[busy.id].backlog+" waiting. Lower traffic or increase its capacity to help it catch up.";
+    const down=c.nodes.find(n=>!c.stats.metrics[n.id]?.online);
+    if(down) return down.id+" is offline. Check whether another connected component can take over.";
+    return "";
+  }
+};

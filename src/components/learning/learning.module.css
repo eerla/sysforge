@@ -1,0 +1,39 @@
+.bar{margin-top:12px;background:#101c2c;border:1px solid #304157;border-radius:12px;font-size:14px;line-height:1.5}
+.line,.mode,.help,.track,.body{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.line,.body{padding:10px 14px}
+.line{gap:10px}
+.line>small:last-of-type{margin-left:auto}
+.body{border-top:1px solid #29364c}
+.body>div:first-child{flex:1 1 350px}
+.mode,.track{gap:4px}
+.bar select{max-width:100%;border:1px solid #445575;border-radius:7px;background:#101827;color:#e6eeff;padding:7px;font-size:13px}
+.bar .line button:not(:global(.react-flow__controls-button)),.bar .body button:not(:global(.react-flow__controls-button)){font-size:12px;padding:6px 10px}
+.bar .line .track button:not(:global(.react-flow__controls-button)){width:27px;height:27px;padding:0;justify-content:center;border-radius:50%}
+.bar .line .mode [aria-pressed=true],.bar .line .track [aria-current=step],.bar .body button.next{background:#68e6c4;color:#08231e;font-weight:650}
+.bar .line .track [data-done=true]{border-color:#68e6c4}
+.win,.read b{color:#76eccb}
+.advice{color:#ffd593;font-size:13px}
+.read{flex:1 0 100%;background:#0c1522;padding:10px 14px;border-radius:8px;color:#c9d8ea}
+.read p{margin-bottom:4px}
+.exercise{margin-top:8px;line-height:1.6;font-size:13px;color:#d5e4f6}
+.exercise ol{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;padding:0;margin:0 0 5px;color:#a3b5cd;font-size:12px}
+.exercise [aria-current],.exercise strong{color:#76eccb}
+.exercise [aria-current]{border-bottom:2px solid currentColor}
+.exercise button{margin:6px 6px 0 0}
+.exercise small{color:#b7cce3}
+.bar[data-compact=true]{margin:6px 0 8px;font-size:13px;line-height:1.4}
+.bar[data-compact=true] .line,.bar[data-compact=true] .body{padding:6px 10px}
+.bar[data-compact=true] .exercise{margin-top:3px;line-height:1.4}
+.bar[data-compact=true] .exercise button:not(:global(.react-flow__controls-button)){display:inline-flex;margin:4px 6px 0 0;padding:4px 9px}
+.bar[data-compact=true] .exercise button[aria-pressed=true]{border-color:#f2be79}
+.bar[data-compact=true] .exercise ol{margin-bottom:2px}
+.bar[data-compact=true] .exercise small{font-size:11px}
+.bar[data-compact=true] .read{max-height:18dvh;overflow:auto}
+.bar[data-compact=true] .help{align-self:flex-start}
+.bar .body[hidden]{display:none}
+@media(max-width:700px){
+  .bar[data-compact=true] .line,.bar[data-compact=true] .body{padding:6px;gap:5px}
+  .bar[data-compact=true] .line select{flex:1;min-width:110px}
+  .bar[data-compact=true] .exercise ol{gap:5px;font-size:11px}
+}
+@media(max-width:840px){.track{display:none}.body>div:first-child{flex-basis:100%}}

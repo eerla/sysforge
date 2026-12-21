@@ -1,0 +1,61 @@
+.studio[data-studio]{
+  width:100%;max-width:1800px;padding:8px clamp(10px,1.5vw,26px) 0;
+  display:flex;flex-direction:column;flex:1;min-width:0;
+}
+.studio .saveState{font-size:11px;color:#aac4de;border-left:1px solid #36435c;padding:2px 6px;margin-left:3px}
+.studio .insight{padding:7px 9px;background:#102733;border-left:2px solid #61caff;border-radius:4px;font-size:12px;color:#96e3ff}
+.studio .insight p{line-height:1.4;margin-top:3px}
+body:has(.studio) > main{display:flex;flex-direction:column;min-width:0}
+body:has(.studio) > footer{display:none}
+.dock{
+  position:sticky;bottom:0;z-index:12;background:#101928;border:1px solid #334359;
+  border-radius:12px 12px 0 0;box-shadow:0 -6px 22px #03081626;
+  padding-bottom:env(safe-area-inset-bottom);min-width:0
+}
+.toolbar,.controls,.tabs,.summary{display:flex;align-items:center;gap:6px}
+.toolbar{padding:8px 10px;flex-wrap:wrap;gap:8px 14px}
+.dock:has(.drawer[hidden]) .toolbar[data-dev=true]{padding-left:48px}
+.toolbar[data-dev=true]+.drawer{padding-bottom:48px}
+.controls{flex-shrink:0}
+.summary{gap:12px;font-size:12px;color:#bccbe1;font-variant-numeric:tabular-nums}
+.summary span{white-space:nowrap}
+.summary:before{content:"";width:7px;height:7px;border-radius:50%;background:#7e8da5}
+.summary[data-running=true]:before{background:#66e4c0;box-shadow:0 0 8px #66e4c075}
+.summary [data-warn=true]{color:#ffca85}
+.tabs{margin-left:auto;overflow-x:auto;scrollbar-width:thin;min-width:0}
+.studio .tabs button[aria-expanded],.studio .toolbar button.close{
+  flex-shrink:0;padding:7px 9px;font-weight:500;color:#cbd9ed;
+  background:transparent;border:1px solid transparent;font-size:13px
+}
+.studio .tabs button[aria-expanded=true]{color:#80f5d5;border-color:#307868;background:#143735}
+.studio .toolbar button.close{border-color:#36435c}
+.drawer{height:clamp(174px,31dvh,390px);overflow:auto;overscroll-behavior:contain;
+  padding:0 12px 12px;border-top:1px solid var(--line);scrollbar-color:#486280 #101928}
+.studio button:focus-visible,.studio select:focus-visible,.studio input:focus-visible{outline:2px solid #74f1d2;outline-offset:-2px}
+@media(min-width:901px){
+  body:has(.studio){height:100dvh}
+  body:has(.studio)>header{flex-shrink:0}
+  body:has(.studio)>main{flex:1 0 auto}
+  .studio[data-studio]{flex:1 0 auto}
+}
+@media(max-width:1100px){
+  .toolbar{gap:6px}
+  .summary{gap:7px}
+  .studio .tabs button[aria-expanded]{padding:6px;font-size:12px}
+}
+@media(max-width:900px){
+  .tabs{order:3;flex:1 0 100%;margin:0}
+  .summary{margin-left:auto}
+  .toolbar{padding:6px}
+  .drawer{max-height:32dvh}
+  .dock:has(.drawer[hidden]) .toolbar[data-dev=true]{padding-left:6px}
+  .dock:has(.drawer[hidden]) .toolbar[data-dev=true] .tabs{padding-left:44px}
+}
+@media(max-width:520px){
+  .studio[data-studio]{padding:6px 6px 0}
+  .studio .controls button:not(:global(.react-flow__controls-button)){font-size:12px;padding:6px 8px}
+  .summary{font-size:11px}
+  .summary:before,.summary span:last-child:not([data-warn=true]),.tabs svg{display:none}
+  .studio .toolbar button.close{padding:4px}
+  .drawer{padding-inline:7px}
+}
