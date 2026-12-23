@@ -4,6 +4,7 @@ export type Task={
   source?:string; gate?:{id:string;group:string};
   request:Request; arrival:number; accepted:number; attempts:number; applied:boolean;
   queue:string; manual:boolean;
+  onFinish?: (ok:boolean, worker:string, queue:string)=>void;
 };
 type Entry={key:string;value?:string;attempts:number;reason:string;ms:number;worker?:string};
 
@@ -79,12 +80,25 @@ export class Broker {
     }
     return false;
   }
-  take(now:number,worker:string){
-    const task=this.ready[this.head++];
+  take(now:number,worker:string): Task | undefined {
+    const task=this.ready[this.head];
+    if (!task) return undefined;
+    this.head++;
     if(this.head>=1024 && this.head*2>=this.ready.length){
       this.ready=this.ready.slice(this.head);
       this.head=0;
     }
+    return this.claim(now,worker,task);
+  }
+  takeManual(now:number,worker:string): Task | undefined {
+    for (let i=this.head;i<this.ready.length;i++) {
+      if (!this.ready[i].manual) continue;
+      const task=this.ready.splice(i,1)[0];
+      return this.claim(now,worker,task);
+    }
+    return undefined;
+  }
+  private claim(now:number,worker:string,task:Task){
     this.active++;
     this.attempts++;
     task.attempts++;
@@ -115,6 +129,10 @@ export class Broker {
       this.retries++;
       this.note(task,now,reason+" · retry scheduled",worker);
       return;
+    }
+    if (task.onFinish && (!reason || task.attempts >= config.maxAttempts!)) {
+      this.pending.delete(task);
+      task.onFinish(!reason, worker, task.queue);
     }
     this.pending.delete(task);
     if(!this.pending.size) this.lastDrain=now;

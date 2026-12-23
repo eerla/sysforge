@@ -15,6 +15,8 @@ type Job = {
   origin?:Origin;
   trace?: Trace;
   syncFailure?: string;
+  pendingRelays?: number;
+  relayResult?: Result;
   request: Request;
   arrival: number;
   app?: string;
@@ -260,7 +262,13 @@ export function createSimulation(challenge: Challenge, registry: Registry) {
     if (!app) return finish(job,{ok:false,reason:job.app+"/removed"});
     if (!app.online) return reject(app,job,"offline");
     const step = job.workflow!.next(value);
-    if (step.done) return finish(job,job.syncFailure ? {ok:false,reason:job.syncFailure} : step.value);
+    if (step.done) {
+      if (job.pendingRelays) {
+        job.relayResult = job.syncFailure ? {ok:false,reason:job.syncFailure} : step.value;
+        return;
+      }
+      return finish(job,job.syncFailure ? {ok:false,reason:job.syncFailure} : step.value);
+    }
     job.call = step.value;
     job.call.origin=job.origin ?? (job.trace?"You":"Traffic");
     const owner=step.value.via ? node(step.value.via) : app;
@@ -269,6 +277,15 @@ export function createSimulation(challenge: Challenge, registry: Registry) {
     const id = owner.targets.find(id => node(id).kind === step.value.target);
     if (!id) return reject(app,job,"missing-"+step.value.target);
     forward(owner,id,job);
+  }
+
+  function settleRelay(job: Job, ok: boolean, worker: string, queue: string) {
+    const remaining=(job.pendingRelays ?? 0)-1;
+    job.pendingRelays=remaining;
+    if (remaining>0) return;
+    if (ok) record(job,worker,"processed",queue);
+    else record(job,worker,"failure",queue,"relay-dead-letter");
+    finish(job, job.relayResult ?? {ok:true,value:"sent"});
   }
 
   function complete(n: Runtime, job: Job) {
@@ -299,8 +316,13 @@ export function createSimulation(challenge: Challenge, registry: Registry) {
     }
     if("enqueue" in decision){
       if(n.broker!.outstanding>=n.config.entries!) return reject(n,job,"buffer-full");
-      n.broker!.accept({request:job.request,arrival:job.arrival,accepted:now,attempts:0,
-        source:job.source,gate:job.gate,queue:n.id,manual:!!job.trace,applied:false});
+      const task:Task={request:job.request,arrival:job.arrival,accepted:now,attempts:0,
+        source:job.source,gate:job.gate,queue:n.id,manual:!!job.trace,applied:false};
+      if (job.trace && job.request.awaitWork) {
+        job.pendingRelays=(job.pendingRelays??0)+1;
+        task.onFinish=(ok,worker,queue)=>settleRelay(job,ok,worker,queue);
+      }
+      n.broker!.accept(task);
       n.metrics.finished++;
       log(n.id,job.request.key,"queued",undefined,job.request.parent);
       record(job,n.id,"accepted");
@@ -350,7 +372,8 @@ export function createSimulation(challenge: Challenge, registry: Registry) {
         return now-(policy.starts.get(gate.group)??-Infinity)>=policy.config.gapMs!;
       })){skipped++;continue}
       skipped=0;
-      const task=owner.broker.take(now,worker.id);
+      const task=owner.broker!.takeManual(now,worker.id) ?? owner.broker!.take(now,worker.id);
+      if (!task) { skipped++; continue; }
       if(task.gate) node(task.gate.id).starts!.set(task.gate.group,now);
       const key=JSON.stringify([owner.id,worker.id]);
       paths.set(key,(paths.get(key)??0)+1);
@@ -482,13 +505,16 @@ export function createSimulation(challenge: Challenge, registry: Registry) {
       arrivals++;
       enqueue(origin,job);
       for(let i=0;!trace.result && i<10000;i++) tick(false);
+      if (!trace.result && job.pendingRelays) {
+        for (let i=0; job.pendingRelays && i<2000; i++) tick(false);
+      }
       if (!trace.result) {
         for(const n of nodes.values()) n.queue=n.queue.filter(item=>item!==job);
         for(const list of events.values()) {
           const index=list.findIndex(e=>e.job===job);
           if(index>=0) list.splice(index,1)[0].target.inFlight--;
         }
-        finish(job,{ok:false,reason:"timeout"});
+        finish(job, job.relayResult ?? {ok:false,reason:"timeout"});
       }
       history=undefined;
       return trace;

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {BeginnerPath} from "@/components/learning/BeginnerPath";
+import {IntermediatePath} from "@/components/learning/IntermediatePath";
 import { ArrowRight, CheckCircle2, Layers } from "lucide-react";
 import { CASE_STUDIES, LIVE_LAB_SLUGS, TOTAL_TOPICS, TRACKS } from "@/content/catalog";
 import { getAllProgress } from "@/lib/progress";
@@ -35,6 +36,7 @@ export default function HomePage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-14">
       <BeginnerPath/>
+      <IntermediatePath/>
       <section className="space-y-4" id="library">
         <h2 className="text-xl font-bold">Explore the full library</h2>
         {/* Metrics strip */}

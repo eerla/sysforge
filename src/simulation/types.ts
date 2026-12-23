@@ -21,7 +21,7 @@ export type Instance = {
   userKeys?: readonly string[];
 };
 export type Fault = "temporary"|"permanent"|"lost-ack";
-export type Request = { bytes?:number; parent?:string; depth?:number; ttlMs?:number; type: string; strategy?: string; key: string; value?: string; fault?:Fault };
+export type Request = { bytes?:number; parent?:string; depth?:number; ttlMs?:number; type: string; strategy?: string; key: string; value?: string; fault?:Fault; awaitWork?: boolean };
 export type Origin = "Sample" | "You" | "Traffic";
 export type Call = { bytes?:number; expires?:number; origin?:Origin; via?: string; target: Kind; action: "schedule" | "claim" | "get" | "put" | "insert" | "update" | "delete" | "enqueue" | "consume" | "check"; key: string; value?: string };
 export type Schedule = {

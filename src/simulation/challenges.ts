@@ -1,4 +1,8 @@
 import type { Challenge } from "./types";
+import { newsFeed } from "./newsFeed";
+import { fileStorage } from "./fileStorage";
+import { apiGateway } from "./apiGateway";
+import { searchAutocomplete } from "./searchAutocomplete";
 
 function linkTraffic(i:number,source:string,keys:readonly string[],interval:number){
   if(!keys.length || i%interval===0)
@@ -164,7 +168,51 @@ export const distributedLimiter:Challenge={
     {id:"counterA",type:"limiter"},{id:"counterB",type:"limiter"}],
   edges:[["clients","router"],["router","east"],["router","west"],["east","counterA"],["west","counterB"]],
 };
-export const challenges = new Map([urlShortener,notificationIntake,notifications,rateLimiter].map(c=>[c.id,c]));
+export const chatApp: Challenge = {
+  id: "chat-application",
+  name: "Design a chat application",
+  description: "Clients send messages through chat servers. The chat app stores each message and queues it for asynchronous delivery notifications. The inbox queue holds messages while recipients are offline.",
+  difficulty: "intermediate",
+  available: ["traffic", "app", "queue", "worker", "database"],
+  nodes: [
+    { id: "alice", type: "traffic" },
+    { id: "bob", type: "traffic" },
+    { id: "chat", type: "app", config: { capacity: 600, queueLimit: 10 } },
+    { id: "inbox", type: "queue", config: { entries: 500 } },
+    { id: "relay", type: "worker", config: { capacity: 400 } },
+    { id: "store", type: "database", seed: { "bob": "Welcome, Bob" } },
+  ],
+  edges: [
+    ["alice", "chat"],
+    ["bob", "chat"],
+    ["chat", "inbox"],
+    ["inbox", "relay"],
+    ["chat", "store"],
+  ],
+  requestTypes: ["send", "fetch"],
+  generate: (i: number, source: string) => {
+    const n = i + 1;
+    if (source === "alice") return { type: "send", key: "bob", value: "alice→bob: message " + n };
+    return { type: "fetch", key: "bob" };
+  },
+  *workflow(request) {
+    const { type, key, value } = request;
+    if (type === "send") {
+      yield { target: "database", action: "put", key, value };
+      yield { target: "queue", action: "enqueue", key, value };
+      return { ok: true, value: "sent" };
+    }
+    if (type === "fetch") {
+      const found = yield { target: "database", action: "get", key };
+      if (found === undefined) return { ok: false, reason: "no-messages" };
+      return { ok: true, value: found };
+    }
+    return { ok: false, reason: "unknown-request" };
+  },
+  goals: { durationMs: 12000, successFraction: 1, p95Ms: 300 },
+};
+
+export const challenges = new Map([urlShortener, notificationIntake, notifications, rateLimiter, chatApp, newsFeed, fileStorage, apiGateway, searchAutocomplete].map(c => [c.id, c]));
 
 
 
