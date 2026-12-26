@@ -1,0 +1,40 @@
+.stage{padding:16px;background:radial-gradient(#25314a 1px,transparent 1px) 0 0/18px 18px,#0d121d}
+.router{margin:auto;text-align:center;max-width:720px;background:#141d30;border:1px solid #465675;border-radius:14px;padding:12px}
+.router h2,.card h3,.buttons{display:flex;align-items:center;justify-content:center;gap:7px}
+.buttons{margin:8px 0}
+.stage .router p{margin:0;font-size:13px}
+.routes{height:45px;width:100%;display:block;fill:none}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{display:grid;grid-template-columns:1fr 1fr;text-align:center;align-items:center;gap:7px;background:#151f31;border:1px solid #385272;border-radius:14px;padding:14px;color:#bdcde6;font-size:13px}
+.card h3,.card strong,.card label,.bar{grid-column:1/-1}
+.card h3{font-size:15px;font-weight:650;color:#f2f6ff}
+.stage .card strong{font-size:22px}
+.card[data-state=hot]{background:#30241f;border-color:#d09156}
+.card[data-state=hot] strong{color:#ffbc82}
+.card[data-state=off]{background:#351d26;border-color:#d16c7b}
+.card[data-state=off] strong{color:#ffa6ad}
+.bar{grid-row:4;height:6px;background:#39455c;border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:#72dcc6;transition:width .2s}
+.card[data-state=hot] i{background:#ffb371}
+.stage .card select{padding:3px 9px;margin-left:4px}
+.stage .card button{padding:7px 3px}
+@media(max-width:760px){
+.stage{padding:9px}
+.cards{gap:6px}
+.card{grid-template-columns:1fr;padding:9px 3px;gap:4px;font-size:12px}
+.card h3{font-size:12px}
+.card h3 svg{display:none}
+.card .bar{grid-row:4;margin:3px}
+.stage .card strong{font-size:17px}
+.stage .buttons button{padding:6px 4px;flex:1;font-size:12px}
+.router{padding:8px}
+.routes{height:30px}
+.stage .card select{padding:3px}
+}
+@media(max-width:410px){.card{font-size:11px}.buttons{gap:3px}.stage .buttons button{font-size:11px}}
+.stage .router .peek{padding:4px 10px;background:transparent;border:0;color:#89e9d1;text-decoration:underline}
+.demo{border-top:1px solid #36425c;padding-top:10px}
+.decisions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.decisions span{background:#202c46;padding:7px 3px;font-size:12px;border-radius:8px}
+.decisions b{display:block}
+.decisions [data-chosen=true]{background:#79e5c8;color:#082923}

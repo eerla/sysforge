@@ -1,6 +1,5 @@
 import {learning as chat} from "../../app/playground/chat-application/learning.ts";
 import {learning as news} from "../../app/playground/news-feed/learning.ts";
-import {learning as files} from "../../app/playground/file-storage/learning.ts";
 
 export const intermediatePath=[
   {id:"chat-application",name:"Chat Application",course:chat,goal:"Persist messages → observe queue processing → understand chat outages → learn idempotent sends."},

@@ -1,26 +1,8 @@
 import type { CaseStudy, EngineType, BuildPhase, TopicItem, Track } from "@/types/lab";
 
-function t(
-  title: string,
-  engine: EngineType,
-  phase: BuildPhase,
-  extra?: { slug?: string; status?: "live" | "planned"; free?: boolean; labSlug?: string }
-): TopicItem {
-  const slug =
-    extra?.slug ??
-    title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
-  return {
-    slug,
-    title,
-    engine,
-    phase,
-    status: extra?.status ?? "planned",
-    free: extra?.free,
-    labSlug: extra?.labSlug,
-  };
+function t(title: string, engine: EngineType, phase: BuildPhase): TopicItem {
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  return { slug, title, engine, phase };
 }
 
 export const TRACKS: Track[] = [
@@ -42,7 +24,7 @@ export const TRACKS: Track[] = [
       t("Consistency Models (Strong, Eventual, Causal, Read-your-writes)", "STEP", "P2"),
       t("ACID vs. BASE", "STEP", "P2"),
       t("SLAs, SLOs, SLIs & Error Budgets", "CALC", "P2"),
-      t("Back-of-the-Envelope Estimation", "CALC", "P1", { status: "live", labSlug: "url-shortener" }),
+      t("Back-of-the-Envelope Estimation", "CALC", "P1"),
       t("Performance Modeling & Little's Law", "CALC", "P2"),
       t("Queueing Theory (Utilization vs. Tail Latency)", "FLOW", "P2"),
       t("Capacity Planning", "CALC", "P2"),
@@ -69,11 +51,7 @@ export const TRACKS: Track[] = [
       t("Load Balancing: L4 vs. L7 & Algorithms", "FLOW", "P1"),
       t("API Gateways", "FLOW", "P2"),
       t("CDNs & Edge Computing", "FLOW", "P2"),
-      t("Rate Limiting (Token Bucket, Leaky Bucket, Sliding Window)", "FLOW", "P1", {
-        status: "live",
-        free: false,
-        labSlug: "rate-limiter",
-      }),
+      t("Rate Limiting (Token Bucket, Leaky Bucket, Sliding Window)", "FLOW", "P1"),
       t("Connection Pooling", "FLOW", "P2"),
       t("Keep-Alive & Connection Reuse", "STEP", "P3"),
       t("Network Timeouts, Retries & Partial Failures", "FLOW", "P2"),
@@ -99,16 +77,8 @@ export const TRACKS: Track[] = [
       t("Normalization vs. Denormalization", "ADR", "P3"),
       t("Database Replication (Leader-Follower, Multi-Leader, Leaderless)", "STEP", "P2"),
       t("Read Replicas & Replication Lag", "FLOW", "P2"),
-      t("Database Sharding & Partitioning Strategies", "DATA", "P1", {
-        status: "live",
-        free: true,
-        labSlug: "consistent-hashing",
-      }),
-      t("Consistent Hashing", "DATA", "P1", {
-        status: "live",
-        free: true,
-        labSlug: "consistent-hashing",
-      }),
+      t("Database Sharding & Partitioning Strategies", "DATA", "P1"),
+      t("Consistent Hashing", "DATA", "P1"),
       t("Database Transactions & Isolation Levels", "STEP", "P2"),
       t("MVCC (Multi-Version Concurrency Control)", "STEP", "P3"),
       t("Optimistic vs. Pessimistic Locking", "STEP", "P2"),
@@ -351,26 +321,14 @@ export const TRACKS: Track[] = [
       t("Data Lake vs. Warehouse vs. Lakehouse (Iceberg/Delta)", "ADR", "P2"),
       t("ETL vs. ELT", "FLOW", "P2"),
       t("Data Partitioning, Bucketing & Clustering", "DATA", "P1"),
-      t("Event Time vs. Processing Time", "STEP", "P1", {
-        status: "live",
-        free: true,
-        labSlug: "watermarks-windowing",
-      }),
-      t("Watermarks & Windowing (Tumbling, Sliding, Session)", "STEP", "P1", {
-        status: "live",
-        free: true,
-        labSlug: "watermarks-windowing",
-      }),
+      t("Event Time vs. Processing Time", "STEP", "P1"),
+      t("Watermarks & Windowing (Tumbling, Sliding, Session)", "STEP", "P1"),
       t("Checkpointing & Fault Recovery", "STEP", "P2"),
       t("Data Deduplication (Exact & HyperLogLog)", "DATA", "P2"),
       t("Schema Evolution & Schema Registry", "ADR", "P2"),
       t("Data Quality, Contracts & Validation", "ADR", "P2"),
       t("Data Lineage & Impact Analysis", "DATA", "P3"),
-      t("Incremental Processing & Late-Arriving Data", "STEP", "P2", {
-        status: "live",
-        free: true,
-        labSlug: "watermarks-windowing",
-      }),
+      t("Incremental Processing & Late-Arriving Data", "STEP", "P2"),
       t("Data Skew & Shuffle Optimization", "DATA", "P1"),
       t("Distributed Query Execution (Broadcast vs. Sort-Merge Join)", "DATA", "P2"),
     ],
@@ -385,46 +343,18 @@ export const TRACKS: Track[] = [
     accent: "text-fuchsia-400",
     topics: [
       t("Embeddings & Vector Similarity (Cosine, Dot, L2)", "DATA", "P1"),
-      t("Chunking Strategies (Fixed, Recursive, Semantic, Parent-Child)", "DATA", "P1", {
-        status: "live",
-        free: true,
-        labSlug: "rag-hybrid-search",
-      }),
+      t("Chunking Strategies (Fixed, Recursive, Semantic, Parent-Child)", "DATA", "P1"),
       t("Vector Indexing: Brute Force vs. IVF vs. HNSW (M, efSearch)", "DATA", "P1"),
       t("Product & Binary Quantization (RAM vs. Recall)", "CALC", "P2"),
       t("Vector DB Trade-offs (pgvector vs. Qdrant/Pinecone/Milvus)", "ADR", "P1"),
-      t("Hybrid Search (BM25 + Vector + RRF)", "DATA", "P1", {
-        status: "live",
-        free: true,
-        labSlug: "rag-hybrid-search",
-      }),
-      t("Cross-Encoder Reranking (Precision vs. Latency)", "FLOW", "P1", {
-        status: "live",
-        free: true,
-        labSlug: "rag-hybrid-search",
-      }),
-      t("Multi-Tenant ACLs: Pre-Filtering vs. Post-Filtering", "FLOW", "P1", {
-        status: "live",
-        free: true,
-        labSlug: "rag-hybrid-search",
-      }),
+      t("Hybrid Search (BM25 + Vector + RRF)", "DATA", "P1"),
+      t("Cross-Encoder Reranking (Precision vs. Latency)", "FLOW", "P1"),
+      t("Multi-Tenant ACLs: Pre-Filtering vs. Post-Filtering", "FLOW", "P1"),
       t("RAG Ingestion & Freshness Sync (CDC / Deletes)", "FLOW", "P2"),
       t("Context Window Management & Token Budgets", "CALC", "P2"),
-      t("Semantic Caching & Prompt Caching", "FLOW", "P1", {
-        status: "live",
-        free: true,
-        labSlug: "rag-hybrid-search",
-      }),
-      t("LLM Latency Anatomy: TTFT, TPOT & Streaming", "CALC", "P1", {
-        status: "live",
-        free: false,
-        labSlug: "llm-latency-cost",
-      }),
-      t("KV-Cache Memory, Continuous Batching & GPU Sizing", "CALC", "P2", {
-        status: "live",
-        free: false,
-        labSlug: "llm-latency-cost",
-      }),
+      t("Semantic Caching & Prompt Caching", "FLOW", "P1"),
+      t("LLM Latency Anatomy: TTFT, TPOT & Streaming", "CALC", "P1"),
+      t("KV-Cache Memory, Continuous Batching & GPU Sizing", "CALC", "P2"),
       t("Model Routing (Small vs. Frontier) & Fallbacks", "FLOW", "P2"),
       t("AI Agent Loops, Tool Calling & Memory Architecture", "STEP", "P2"),
       t("Guardrails, PII Redaction & Prompt Injection Defense", "FLOW", "P2"),
@@ -473,8 +403,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Redirects", "Bottlenecks", "Caching", "Invalidation"],
     engine: "FLOW",
     phase: "P1",
-    status: "live",
-    free: true,
   },
   {
     slug: "rate-limiter",
@@ -485,8 +413,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Token Bucket", "Sliding Window", "Redis", "Burst Handling"],
     engine: "FLOW",
     phase: "P1",
-    status: "live",
-    free: false,
   },
   {
     slug: "notification-system",
@@ -497,7 +423,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Queues", "Retries", "DLQ", "Idempotency"],
     engine: "FLOW",
     phase: "P2",
-    status: "planned",
   },
   {
     slug: "chat-application",
@@ -508,7 +433,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["WebSockets", "Presence", "Ordering", "Fan-out"],
     engine: "STEP",
     phase: "P2",
-    status: "live",
   },
   {
     slug: "news-feed",
@@ -519,7 +443,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Hybrid Fan-out", "Hot Keys", "Timeline Cache", "Pagination"],
     engine: "FLOW",
     phase: "P2",
-    status: "live",
   },
   {
     slug: "file-storage",
@@ -530,7 +453,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Chunking", "Resume", "Metadata", "Conflict Resolution"],
     engine: "STEP",
     phase: "P2",
-    status: "live",
   },
   {
     slug: "api-gateway",
@@ -541,7 +463,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Routing", "Auth", "Throttling", "Circuit Breaking"],
     engine: "STEP",
     phase: "P2",
-    status: "live",
   },
   {
     slug: "search-autocomplete",
@@ -552,7 +473,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Trie", "Prefix Cache", "Index Refresh"],
     engine: "STEP",
     phase: "P2",
-    status: "live",
   },
   {
     slug: "youtube-streaming",
@@ -563,7 +483,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Blob Storage", "Transcoding", "ABR", "CDN"],
     engine: "FLOW",
     phase: "P3",
-    status: "planned",
   },
   {
     slug: "uber-dispatch",
@@ -574,7 +493,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["H3 / Geohash", "Location Stream", "Matching", "Sharding"],
     engine: "DATA",
     phase: "P3",
-    status: "planned",
   },
   {
     slug: "job-scheduler",
@@ -585,7 +503,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Leases", "Fencing Tokens", "Backoff", "Exactly-Once"],
     engine: "STEP",
     phase: "P2",
-    status: "planned",
   },
   {
     slug: "kafka-messaging-system",
@@ -596,7 +513,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Partitions", "ISR", "Offsets", "Compaction"],
     engine: "DATA",
     phase: "P2",
-    status: "planned",
   },
   {
     slug: "realtime-analytics-pipeline",
@@ -607,8 +523,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Watermarks", "Windowing", "Dedup", "Exactly-Once"],
     engine: "STEP",
     phase: "P1",
-    status: "live",
-    free: true,
   },
   {
     slug: "rag-hybrid-search",
@@ -619,8 +533,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Hybrid RRF", "Reranking", "ACL Pre-Filter", "Semantic Cache"],
     engine: "DATA",
     phase: "P1",
-    status: "live",
-    free: true,
   },
   {
     slug: "llm-gateway",
@@ -631,8 +543,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Token Limits", "Model Routing", "TTFT/TPOT", "KV-Cache"],
     engine: "CALC",
     phase: "P1",
-    status: "live",
-    free: false,
   },
   {
     slug: "ai-agent-orchestrator",
@@ -643,7 +553,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Tool Calls", "Checkpointing", "Cost Caps", "Guardrails"],
     engine: "STEP",
     phase: "P3",
-    status: "planned",
   },
   {
     slug: "zero-downtime-sharding",
@@ -654,7 +563,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Dual-Write", "Shadow Reads", "Backfill", "Expand-Contract"],
     engine: "STEP",
     phase: "P3",
-    status: "planned",
   },
   {
     slug: "multi-region-ledger",
@@ -665,12 +573,12 @@ export const CASE_STUDIES: CaseStudy[] = [
     concepts: ["Idempotency", "Outbox", "Saga", "RPO/RTO"],
     engine: "FLOW",
     phase: "P3",
-    status: "planned",
   },
 ];
 
 export const TOTAL_TOPICS = TRACKS.reduce((sum, track) => sum + track.topics.length, 0);
-export const LIVE_LAB_SLUGS = [
+// Keep old bookmarks working independently of the guided curriculum.
+export const ARCHIVED_LAB_SLUGS = [
   "rag-hybrid-search",
   "consistent-hashing",
   "watermarks-windowing",
@@ -683,10 +591,15 @@ export function getTrackById(id: string): Track | undefined {
   return TRACKS.find((track) => track.id === id);
 }
 
-export function resolveProblemLabSlug(slug: string): string | null {
-  if (slug === "realtime-analytics-pipeline") return "watermarks-windowing";
-  if (slug === "llm-gateway") return "llm-latency-cost";
-  if ((LIVE_LAB_SLUGS as readonly string[]).includes(slug)) return slug;
-  return null;
+// A case study can be a design brief without a working guided simulation.
+const practiceRoutes = new Map([
+  ["url-shortener", "url-shortener"],
+  ["rate-limiter", "rate-limiter"],
+  ["notification-system", "notifications"],
+  ["chat-application", "chat-application"],
+  ["news-feed", "news-feed"],
+]);
+export function casePractice(slug: string) {
+  const id = practiceRoutes.get(slug);
+  return id ? "/playground/" + id : undefined;
 }
-

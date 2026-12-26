@@ -2,16 +2,12 @@ export type EngineType = "FLOW" | "STEP" | "DATA" | "CALC" | "ADR";
 
 export type BuildPhase = "P1" | "P2" | "P3" | "P4";
 
-export type TopicStatus = "live" | "planned";
 
 export interface TopicItem {
   slug: string;
   title: string;
   engine: EngineType;
   phase: BuildPhase;
-  status: TopicStatus;
-  free?: boolean;
-  labSlug?: string;
 }
 
 export interface Track {
@@ -34,8 +30,6 @@ export interface CaseStudy {
   concepts: string[];
   engine: EngineType;
   phase: BuildPhase;
-  status: TopicStatus;
-  free?: boolean;
 }
 
 export interface QuizQuestion {

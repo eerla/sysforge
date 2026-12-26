@@ -132,5 +132,5 @@ const steps=experiments.map((e,i)=>({
 export default function Page(){
   return <Playground architectureFirst course={learning} challenge={rateLimiter} panel={Panel} experiments={experiments}
     progression={{steps,note:"Scenarios 1–3 share your wiring. Scenario 4 keeps its own two-server layout."}}
-    original="/labs/rate-limiter" siblings={[{href:"/playground/web-crawler",label:"Web crawler"},{href:"/playground/pastebin",label:"Pastebin"},{href:"/playground/url-shortener",label:"URL shortener"},{href:"/playground/notifications",label:"Notification system"}]}/>;
+    siblings={[{href:"/playground/web-crawler",label:"Web crawler"},{href:"/playground/pastebin",label:"Pastebin"},{href:"/playground/url-shortener",label:"URL shortener"},{href:"/playground/notifications",label:"Notification system"}]}/>;
 }

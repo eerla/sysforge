@@ -5,11 +5,12 @@ import ws from "./workspace.module.css";
 import {Planning} from "../learning/Planning";
 import {useHistory} from "../learning/history";
 import {scenarioKey,draftKey,resolveVisit,workspaceUrl,type ResumePoint} from "../learning/resume";
+import Link from "next/link";
+import {topicForMission} from "../learning/firstJourney";
 import {LearningBar} from "../learning/LearningBar";
 import {initial,type Course,type Attempt} from "../learning/course";
 import {diagnoseComponent,measure,identified,respondToTrial,diagnose,type Diagnosis} from "../learning/diagnosis";
 import { useEffect, useEffectEvent, useRef, useState, type ComponentType } from "react";
-import Link from "next/link";
 import {
   ReactFlow, ReactFlowProvider, Background, Controls, Handle, MarkerType,
   Position, useReactFlow, NodeChangeset, type Node, type NodeProps,
@@ -167,7 +168,7 @@ type Workspace={
 type Props=Workspace & {
   architectureFirst?:boolean;
   course?:Course;
-  resilience?:boolean; original?:string; siblings:{href:string;label:string}[];
+  resilience?:boolean; siblings:{href:string;label:string}[];
   progression?:{note:string;steps:{title:string;detail:string;profile:number;workspace?:Workspace}[]};
 };
 export function Playground(props:Props) {
@@ -175,7 +176,7 @@ export function Playground(props:Props) {
 }
 
 function Editor(props:Props) {
-  const {resilience,original,siblings,progression,course}=props;
+  const {resilience,siblings,progression,course}=props;
   const studio=props.architectureFirst;
   const [drawer,setDrawer]=useState<Tool>();
   const [guided,setGuided]=useState(!!course);
@@ -219,6 +220,7 @@ function Editor(props:Props) {
   const [moving,animate]=useState<string[]>([]);
   const [running,run]=useState(false);
   const [profile,setProfile]=useState(0);
+  const [firstJourney,setFirstJourney]=useState(false);
   const [ready,setReady]=useState(false);
   const [manual,setManual]=useState("");
   const [draftError,setDraftError]=useState(false);
@@ -472,6 +474,7 @@ function Editor(props:Props) {
     if(!course || opened.current) return;
     opened.current=true;
     const params=new URLSearchParams(window.location.search);
+    setFirstJourney(course.id==="url-shortener" && params.get("journey")==="first");
     if(studio){
       if(progression){
         let saved:ResumePoint|undefined;
@@ -547,6 +550,7 @@ function Editor(props:Props) {
     observer.observe(element);
     return ()=>{observer.disconnect();cancelAnimationFrame(frame)};
   },[studio]);
+  const topic=course && missionId && topicForMission(course.id,missionId);
   const title=props.challenge.name.replace(/^Design a /,"");
   const path=[c.nodes[0]];
   for(const n of path){
@@ -606,7 +610,7 @@ function Editor(props:Props) {
   return <div className={studio?s.page+" "+ws.studio:s.page} data-studio={studio}>
     {guide && <ComponentGuide {...guide} available={c.available} close={()=>setGuide(undefined)}/>}
     <div className={s.header}>
-      <div>{original && <Link href={original}>← Original lab</Link>}<h1>{title} <span>Playground</span></h1></div>
+      <div><h1>{topic && <Link href={"/practice/path#level-"+topic[0]} className="text-xs text-indigo-300">← Level {topic[0]}</Link>}{title}</h1></div>
       <div className={s.tools}>
         {c.workloads && !c.schedule && <select className={s.profile} aria-label="Load workload" value={profile} onChange={e=>{
           const i=Number(e.target.value);
@@ -627,7 +631,7 @@ function Editor(props:Props) {
         {!studio && controls}
       </div>
     </div>
-    {course && <LearningBar compact={studio} expandGuide={studio && drawer && !diagnosing?()=>setDrawer(undefined):undefined}
+    {course && <LearningBar firstJourney={firstJourney} compact={studio} expandGuide={studio && drawer && !diagnosing?()=>setDrawer(undefined):undefined}
       earned={earned} unavailable={unavailable} course={course} guided={guided} toggle={value=>{
       if(value!==guided && (course.missions[mission].exercise || course.missions[mission].trial)){
         run(false);
@@ -638,7 +642,7 @@ function Editor(props:Props) {
     }} index={mission}
       controls={{context,running,respond,direct:studio}}
       choose={selectMission} locked={!!progression&&running} progress={progress} advice={course.advise({...graph(design),stats,stage:mission})}
-      requests={requests} showRequests={()=>reveal(!requests)}/>}
+      requests={studio?drawer==="requests":requests} showRequests={()=>studio?setDrawer("requests"):reveal(!requests)}/>}
     {!studio && planning}
     {progression && guided && <small>{running?"Pause to change missions. ":""}Switching missions resets simulated data. {progression.note} Reset run clears live data. Earned missions stay saved.</small>}
     {progression && !guided && <section aria-label="Scenarios">

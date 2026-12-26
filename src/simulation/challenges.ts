@@ -1,8 +1,8 @@
 import type { Challenge } from "./types";
-import { newsFeed } from "./newsFeed";
-import { fileStorage } from "./fileStorage";
-import { apiGateway } from "./apiGateway";
-import { searchAutocomplete } from "./searchAutocomplete";
+import { newsFeed } from "./newsFeed.ts";
+import { fileStorage } from "./fileStorage.ts";
+import { apiGateway } from "./apiGateway.ts";
+import { searchAutocomplete } from "./searchAutocomplete.ts";
 
 function linkTraffic(i:number,source:string,keys:readonly string[],interval:number){
   if(!keys.length || i%interval===0)

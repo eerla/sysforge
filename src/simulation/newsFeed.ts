@@ -34,10 +34,10 @@ function buildSeed() {
   return seed;
 }
 
-function makeGenerate(celebrityMode: "read"|"write", readRatio: number) {
+function makeGenerate(celebrityMode: "read"|"write", readRatio: number, writeShare: number = 40) {
   return (i:number, source:string) => {
     if (i % 100 < readRatio) return {type:"read", key:readers[i % readers.length]};
-    if (i % 100 < readRatio + 40) {
+    if (i % 100 < readRatio + writeShare) {
       const author = writers[Math.floor(i/7) % writers.length];
       return {type:"post", key:"p-"+source+"-"+i, value:JSON.stringify({author, content:"Background post "+i, mode:"write"})};
     }
@@ -56,8 +56,8 @@ export const newsFeed: Challenge = {
     { id:"feed", type:"app", config:{capacity:1500, queueLimit:3000} },
     { id:"feeds", type:"cache", config:{capacity:10000, entries:500, ttlMs:30000, queueLimit:500} },
     { id:"database", type:"database", config:{capacity:1500, queueLimit:5000}, seed:buildSeed() },
-    { id:"fanout", type:"queue", config:{capacity:12000, delayMs:2, queueLimit:1000, entries:8000, maxAttempts:3, retryMs:250} },
-    { id:"fanoutWorker", type:"worker", config:{capacity:700, delayMs:20} },
+    { id:"fanout", type:"queue", config:{capacity:60000, delayMs:2, queueLimit:4000, entries:60000, maxAttempts:3, retryMs:250} },
+    { id:"fanoutWorker", type:"worker", config:{capacity:3000, delayMs:20} },
   ],
   edges: [
     ["users","feed"],
@@ -77,7 +77,7 @@ export const newsFeed: Challenge = {
     {
       name:"Read-heavy",
       description:"Mostly reads with fewer writes. Cache hits should dominate and fan-out work should drop.",
-      generate: makeGenerate("read", 70),
+      generate: makeGenerate("read", 80, 10),
     },
   ],
   followups: () => [],

@@ -1,0 +1,17 @@
+.page{max-width:900px;margin:auto;padding:32px 20px;color:#eaf1ff}
+.page h1{font-size:clamp(27px,3vw,36px);font-weight:700;letter-spacing:-.04em}
+.page p{font-size:14px;color:#a9b9d4;line-height:1.55;margin:5px 0 20px}
+.page a,.page summary{color:#a8c5ff;cursor:pointer}
+.page a:hover,.page summary:hover{text-decoration:underline}
+.row,.extra{scroll-margin-top:76px;border-top:1px solid #29334b;padding:16px 4px;font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.row h2{font-weight:650;font-size:17px}
+.row small{color:#9eafca;font-size:12px;margin-left:8px;font-weight:400}
+.actions{display:flex;align-items:flex-start;gap:16px;font-size:13px;margin-top:6px;flex-wrap:wrap}
+.actions details[open]{order:1;flex-basis:100%}
+.page details a,.links a{display:flex;align-items:center;gap:6px;padding:5px 0}
+.page details p{margin:10px 0 6px}
+.links{display:grid;justify-items:end;flex-shrink:0}
+.links a:first-child{color:#7ce5c8;font-weight:600}
+.links .resume{font-size:12px}
+@media(max-width:720px){.row{display:grid;gap:6px}.links{justify-items:start}.actions{gap:12px}}

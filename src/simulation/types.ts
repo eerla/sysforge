@@ -62,6 +62,7 @@ export type Context = {
   quota?:Quota;
   targets: string[];
   healthy: (id: string) => boolean;
+  outstanding?: (id:string)=>number;
   call?: Call;
   now: number;
   config: Settings;

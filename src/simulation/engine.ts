@@ -9,6 +9,7 @@ export type StorageFrame = { time:number; stores:ReadonlyMap<string,RecordsView>
 export type Hop = { frame?:StorageFrame; key?:string; failure?:string; storage?:Copy[]; kind?:Kind; node: string; from?: string; ms: number; action: string };
 export type Trace = { steps: Hop[]; result?: Result; elapsedMs: number };
 type Job = {
+  enqueuedAt?: number;
   source?:string;
   gate?:Task["gate"];
   task?:Task;
@@ -69,6 +70,7 @@ function buildGraph(challenge: Graph, registry: Registry) {
       broker:type==="queue"?new Broker():undefined,inputs:[],forcedDown:false,enabled:true,
       quota:type==="limiter"?new Quota():undefined,
       queue: [], cursor: 0, targets: [], inFlight: 0, healthy: target => node(target).online,
+      outstanding: target => node(target).queue.length + node(target).inFlight,
       store: new Map(seed.map(([k,value]) => [k,{value,origin:userKeys.has(k)?"You":"Sample",expires:config.ttlMs ?? Infinity}])),
       metrics: {received:0, started:0, finished:0, rejected:0, hits:0, misses:0, evictions:0, peakQueue:0},
     });
@@ -88,7 +90,8 @@ function buildGraph(challenge: Graph, registry: Registry) {
   return nodes;
 }
 
-export function createSimulation(challenge: Challenge, registry: Registry) {
+export function createSimulation(challenge: Challenge, registry: Registry,
+  options: {queueTimeoutMs?: number; onSuccess?: (latencyMs:number)=>void} = {}) {
   const nodes = buildGraph(challenge, registry);
   for(const n of nodes.values()) n.storage=challenge.storage?.[n.kind];
   const checks=challenge.available.includes("limiter")?new QuotaLog():undefined;
@@ -225,6 +228,7 @@ export function createSimulation(challenge: Challenge, registry: Registry) {
     }
     successes++;
     const elapsed = now-job.arrival;
+    options.onSuccess?.(elapsed);
     if(elapsed>challenge.goals.p95Ms) slowSuccesses++;
     latency.set(elapsed,(latency.get(elapsed) ?? 0)+1);
   }
@@ -254,6 +258,7 @@ export function createSimulation(challenge: Challenge, registry: Registry) {
     const available = Math.floor((n.credit+n.config.capacity)/1000);
     if (n.kind !== "traffic" && n.queue.length >= available+n.config.queueLimit)
       return reject(n,job,"overflow");
+    if(options.queueTimeoutMs !== undefined) job.enqueuedAt = now;
     n.queue.push(job);
   }
 
@@ -417,6 +422,11 @@ export function createSimulation(challenge: Challenge, registry: Registry) {
         }
       }
       if(n.kind==="worker") pull(n,slots);
+      if(options.queueTimeoutMs !== undefined){
+        let expired = 0;
+        while(expired < n.queue.length && now-(n.queue[expired].enqueuedAt ?? now)>=options.queueTimeoutMs) expired++;
+        if(expired) for(const job of n.queue.splice(0,expired)) reject(n,job,"timeout");
+      }
       const batch = n.queue.splice(0,slots);
       n.metrics.started += batch.length;
       n.inFlight += batch.length;
@@ -571,6 +581,7 @@ export function createSimulation(challenge: Challenge, registry: Registry) {
       for (const [id,fresh] of next) {
         const n = nodes.get(id) ?? fresh;
         n.healthy = target => node(target).online;
+        n.outstanding = target => node(target).queue.length + node(target).inFlight;
         n.targets = fresh.targets;
         n.inputs = fresh.inputs;
         n.config = fresh.config;
