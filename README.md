@@ -1,5 +1,7 @@
 # SysForge
 
+Start with the [20-concept roadmap](docs/layer-a-curriculum.md). Before contributing a concept, read the [experiment design and implementation guide](docs/layer-a-build-guide.md). These documents take precedence over older concept lists for Layer A.
+
 Interactive visual System Design Labs covering **Traditional & Staff-Level Distributed Systems**, **Data Engineering**, and **AI / Vector DBs / RAG**.
 
 100% client-side simulations (zero cloud compute or paid API keys required to run).

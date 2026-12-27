@@ -22,7 +22,7 @@ export default function RootLayout({
         <footer className="border-t border-[var(--border)] mt-12">
           <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <span>SysForge v0.1 — 100% client-side interactive simulations (zero cloud compute required).</span>
-            <span>14 Tracks · 15 Case Studies · Traditional + Data + AI + Staff</span>
+            <span>Progress is stored in this browser.</span>
           </div>
         </footer>
       </body>

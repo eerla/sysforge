@@ -14,6 +14,7 @@ export type Settings = {
   gapMs?:number;
 };
 export type Instance = {
+  pair?:import("./databaseGroups").Pair;
   id: string;
   type: Kind;
   config?: Partial<Settings>;
@@ -21,7 +22,7 @@ export type Instance = {
   userKeys?: readonly string[];
 };
 export type Fault = "temporary"|"permanent"|"lost-ack";
-export type Request = { bytes?:number; parent?:string; depth?:number; ttlMs?:number; type: string; strategy?: string; key: string; value?: string; fault?:Fault };
+export type Request = { bytes?:number; parent?:string; depth?:number; ttlMs?:number; type: string; strategy?: string; key: string; value?: string; fault?:Fault; awaitWork?: boolean };
 export type Origin = "Sample" | "You" | "Traffic";
 export type Call = { bytes?:number; expires?:number; origin?:Origin; via?: string; target: Kind; action: "schedule" | "claim" | "get" | "put" | "insert" | "update" | "delete" | "enqueue" | "consume" | "check"; key: string; value?: string };
 export type Schedule = {
@@ -35,6 +36,8 @@ type Generate = (sequence:number,source:string,keys:readonly string[])=>Request;
 export type Result = { ok: true; value?: string } | { ok: false; reason: string };
 export type Workflow = Generator<Call, Result, string | undefined>;
 export interface Challenge {
+  databasePairs?:boolean;
+  costs?:boolean;
   id: string;
   name: string;
   description: string;
@@ -44,7 +47,7 @@ export interface Challenge {
   edges: [string,string][];
   requestTypes: string[];
   schedule?:Schedule;
-  workloads?: {name:string; description:string; generate:Generate;schedule?:Schedule}[];
+  workloads?: {name:string; description:string; generate:Generate;factor?:(elapsedMs:number)=>number;schedule?:Schedule}[];
   storage?:Partial<Record<Kind,StorageModel>>;
   followups?:(request:Request)=>Request[];
   generate: Generate;
@@ -62,6 +65,7 @@ export type Context = {
   quota?:Quota;
   targets: string[];
   healthy: (id: string) => boolean;
+  outstanding?: (id:string)=>number;
   call?: Call;
   now: number;
   config: Settings;
@@ -94,6 +98,3 @@ export type Component = {
   process: (context: Context) => Decision;
 };
 export type Registry = Record<Kind,Component>;
-
-
-

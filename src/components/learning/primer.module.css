@@ -1,0 +1,13 @@
+.modal{position:fixed;inset:0;margin:auto;width:min(94vw,530px);max-height:90dvh;overflow:auto;background:#121c2d;color:#f0f5ff;border:1px solid #3a4967;border-radius:18px;padding:24px;text-align:left;box-shadow:0 28px 80px #0009;font:14px/1.55 system-ui,sans-serif}
+.modal::backdrop{background:#050914cc;backdrop-filter:blur(4px)}
+.modal .top,.modal .answers,.launch{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.modal .top{justify-content:space-between;color:#83e6ca}
+.modal h2{font-size:24px;font-weight:700;letter-spacing:-.03em;margin:10px 0}
+.modal p,.modal ol{margin:12px 0;color:#c2cfe6}
+.modal ol{list-style:decimal;padding-left:23px}
+.modal li{margin:8px 0}
+.modal h3{font-weight:650;margin:16px 0 10px}
+.modal .top button,.modal .answers button,.modal section button,.launch{background:#202e45;border:1px solid #435475;border-radius:8px;color:#eff5ff;font-size:13px;padding:7px 10px;cursor:pointer}
+.modal .answers button[aria-pressed=true]{border-color:#77dec9}
+.modal .launch,.launch{background:#79e5c8;color:#082923;font-weight:650;width:fit-content}
+.modal button:hover{filter:brightness(1.2)}

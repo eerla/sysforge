@@ -1,4 +1,6 @@
 export const concepts={
+  replica:{title:"Read replicas",idea:"A replica holds a second copy. The primary accepts changes and sends them to the replica later.",example:"During that delay, two opens can return different destinations.",tryIt:"Change the destination, open twice, then advance the copy."},
+  shard:{title:"Shard keys",idea:"Each shard owns different records. The app uses the short code to choose one database for reads and writes.",example:"The character codes in bay add to an even number. The sum for summer is odd.",tryIt:"Create bay and summer, then inspect both databases."},
   lessonIntake:{"title":"Acceptance","idea":"A service can acknowledge a message before a recipient sees it.","example":"An order confirmation is saved while email delivery is still pending.","tryIt":"Who accepted the message?"},
   lessonDelivery:{"title":"Queue lifecycle","idea":"A queue holds work until a worker takes responsibility for it. A leased message is being processed.","example":"An offline sender leaves accepted orders waiting.","tryIt":"Compare acceptance with receipt."},
   lessonBurst:{"title":"Buffering","idea":"A buffer buys time. It cannot fix a permanent shortage of processing capacity.","example":"If 10,000 arrive and 2,000 finish, roughly 8,000 still need space.","tryIt":"When does the queue peak?"},
@@ -57,6 +59,53 @@ export const concepts={
     example:"Two servers each running at 70% cannot handle the full load alone. This simulator detects an offline server immediately.",
     tryIt:"Take one app offline, then try the shared database instead. Which dependency still has no backup?"
   },
+  chatSend:{
+    title:"Sending messages",
+    idea:"A client submits a message to an app server, which stores it and queues it for asynchronous processing.",
+    example:"Alice types a message. The chat app writes it to the database and places it in the inbox queue for the relay to process.",
+    tryIt:"Send a message from Alice and watch it appear in the store."
+  },
+  chatQueue:{
+    title:"Message queue",
+    idea:"A queue holds messages until a worker processes them, decoupling senders from processors.",
+    example:"Bob is offline. Alice’s messages wait in the inbox queue while the relay processes them. The store keeps the latest message for fetches.",
+    tryIt:"Take bob offline, send messages, then bring bob online and inspect the inbox queue."
+  },
+  chatReconnect:{
+    title:"Chat outage",
+    idea:"When the entry point (chat app) is offline, messages fail before reaching any downstream queue. A downstream queue cannot buffer work during an entry-point outage.",
+    example:"The chat app goes offline for 3 seconds. Sends fail at the app. The inbox queue is downstream and cannot help.",
+    tryIt:"Schedule a chat outage, send during it, restore chat, and confirm sends succeed after recovery."
+  },
+  chatOrdering:{
+    title:"Idempotent sends",
+    idea:"Unique message IDs make sends idempotent: a second write with the same key overwrites the previous value rather than duplicating it.",
+    example:"Sending the same message key twice overwrites the record in the database. The store holds one value per key.",
+    tryIt:"Send the same message key twice and inspect the store — confirm one record, not two."
+  },
+  newsRead:{
+    title:"Assemble on read",
+    idea:"A timeline is built when someone asks for it: read the feeds of the authors followed, merge them, and cache the result.",
+    example:"Bob follows Alice and the celebrity. Reading his timeline fetches both author feeds and merges their recent posts.",
+    tryIt:"Read Bob’s timeline cold, then read it again and compare the hops.",
+  },
+  newsFanOut:{
+    title:"Fan-out on write",
+    idea:"When an author posts, the post is pushed to every follower’s timeline. The work scales with the number of followers, not the number of readers.",
+    example:"Alice has a handful of followers, so her post costs a handful of writes. A celebrity has millions, so the same strategy floods the system.",
+    tryIt:"Post as Alice and inspect the fan-out queue and worker.",
+  },
+  newsCache:{
+    title:"Hot feed cache",
+    idea:"Caching the author feed turns repeated reads into one lookup. Invalidating it when the author posts keeps the data fresh.",
+    example:"The celebrity’s feed is read by every follower; caching it absorbs that load, and the post deletes the stale copy.",
+    tryIt:"Read the same timeline twice, then lower the cache entry limit.",
+  },
+  newsCelebrity:{
+    title:"Hybrid fan-out",
+    idea:"Fan out ordinary posts so reads stay cheap, but route celebrity posts through read-time assembly so one author cannot flood every follower.",
+    example:"Taylor’s post is written once to her own feed. Followers read it when they open their timelines, instead of receiving 5000 copies.",
+    tryIt:"Post as Taylor with fan-out on write, then with fan-out on read, and compare the queue and the follower read.",
+  },
 };
 export type ConceptId=keyof typeof concepts;
-

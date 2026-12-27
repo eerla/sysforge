@@ -1,3 +1,4 @@
+import {provisionedUnits} from "./costs.ts";
 import type {Challenge,Instance,Kind} from "./types";
 import {components} from "./components.ts";
 import {createSimulation} from "./engine.ts";
@@ -16,7 +17,7 @@ export function estimate(daily:number,reads:number,peak:number,capacity:number,t
 
 export function cleanLayout(layout:Layout):Layout{
   return {
-    nodes:layout.nodes.map(({id,type,config})=>({id,type,config:{...config}})),
+    nodes:layout.nodes.map(({id,type,config,pair})=>({id,type,...(pair?{pair}:{}),config:{...config}})),
     edges:layout.edges.map(([a,b])=>[a,b]),offline:[...layout.offline]
   };
 }
@@ -66,6 +67,7 @@ export function benchmark(challenge:Challenge,profile:number,layout:Layout,rates
     "Pending":stats.pending,
     "Max node queue":Math.max(0,...metrics.map(m=>m.peakQueue)),
   };
+  if(challenge.costs)values["Cost (units)"]=provisionedUnits(graph.nodes,components);
   if(challenge.available.includes("database")) values["Database operations"]=sum("database",m=>m.started);
   if(challenge.available.includes("cache")){
     const hits=sum("cache",m=>m.hits), misses=sum("cache",m=>m.misses);

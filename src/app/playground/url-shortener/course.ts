@@ -84,7 +84,15 @@ export const course:Course={
     {id:"survive",title:"Lose a server",concept:"failover",
       goal:"Take one of the two serving apps offline and confirm the same short link still opens through the survivor.",
       hints:["Choose an app that handled a successful open, not the database.","Keep both balancer wires. Use Take offline on one app.","Open the same link again through the balancer. Watch which app handles it. Bring the other app back online afterwards."],
-      lesson:"The healthy server took over. Try a database outage in Sandbox to find a remaining dependency."}
+      lesson:"The healthy server took over. Try a database outage in Sandbox to find a remaining dependency."},
+    {id:"replica",title:"Share database reads",concept:"replica",
+      goal:"Select a database and add a read replica. Open the same link from both databases with matching answers.",
+      hints:["Use Starter for a fresh path or disconnect the cache so opens reach storage.","In the database inspector choose Add read replica. Leave Reads on Take turns.","In Requests, open gig7 twice on Starter. For a new link, advance the copy first."],
+      lesson:"Both copies served the same link. Update it and open twice before the next copy to expose lag."},
+    {id:"shard",title:"Divide the links",concept:"shard",
+      goal:"Select a database and split it into shards. Open two different codes, one from each shard.",
+      hints:["Use a path without a cache. Paused traffic can be drained in the database inspector.","Choose Split into shards. Each record moves to one database.","In Requests create custom codes bay and summer. Open both and watch which database responds."],
+      lesson:"Each code reached one writable database. Try concentrating traffic on one link and watch its shard."}
   ],
   observe(previous,c,event){
     const done=new Set(previous.done);
@@ -101,6 +109,18 @@ export const course:Course={
         }
       }
       if(type==="redirect"){
+        const hit=steps.find(h=>h.kind==="database"&&h.action==="hit");
+        if(hit){
+          const root=c.nodes.find(n=>n.pair&&(n.id===hit.node||n.pair.peer===hit.node));
+          if(root?.pair){
+            const group=JSON.stringify([root.id,root.pair.peer,root.pair.mode]);
+            const replica=root.pair.mode==="replica";
+            if(facts.dbGroup===group&&facts.dbNode!==hit.node&&
+              (replica?facts.dbKey===key&&facts.dbValue===result.value:facts.dbKey!==key))
+              done.add(root.pair.mode);
+            facts.dbGroup=group;facts.dbNode=hit.node;facts.dbKey=key;facts.dbValue=result.value??"";
+          }
+        }
         if(facts.created===key) done.add("link");
         if(steps.some(h=>h.kind==="cache" && h.action==="stored")) facts.filled=key;
         if(facts.filled===key && steps.some(h=>h.kind==="cache" && h.action==="hit")) done.add("hit");

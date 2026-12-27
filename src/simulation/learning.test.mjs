@@ -31,7 +31,7 @@ function build(){
   return {graph,sim,observe,send,tick,answer};
 }
 
-test("one live architecture can complete all seven missions",()=>{
+test("one live architecture can complete all nine missions",()=>{
   const {graph,sim,observe,send,tick,answer}=build();
   assert.deepEqual(observe(),["wire"]);
   send("create","/summer");
@@ -60,7 +60,22 @@ test("one live architecture can complete all seven missions",()=>{
   assert.ok(!send("redirect").includes("share"));
   assert.ok(send("redirect").includes("share"));
   sim.setOnline("other",false);
-  assert.deepEqual(send("redirect"),course.missions.map(m=>m.id));
+  assert.ok(send("redirect").includes("survive"));
+  sim.setOnline("other",true);
+  sim.advance(500,false);
+  graph.edges=graph.edges.filter(([,to])=>to!=="hot");
+  const db=graph.nodes.find(n=>n.id==="db");
+  db.pair={peer:"copy",mode:"replica"};
+  graph.nodes.push({type:"database",id:"copy"});
+  graph.edges.push(["api","copy"],["other","copy"]);
+  sim.edit(graph);
+  assert.ok(!send("redirect").includes("replica"));
+  assert.ok(send("redirect").includes("replica"));
+  db.pair={peer:"copy",mode:"shard"};
+  sim.edit(graph);
+  send("create","/beach","summer");
+  assert.ok(!send("redirect",undefined,"summer").includes("shard"));
+  assert.deepEqual(send("redirect",undefined,"gig7"),course.missions.map(m=>m.id));
 });
 
 test("a peak, wrong diagnosis or offline store cannot pass recovery",()=>{

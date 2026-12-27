@@ -46,7 +46,7 @@ const strategies = {
 };
 type Strategy = keyof typeof strategies;
 type Run = { trace: ReturnType<typeof withResponses>; code:string; type:string; revision:number };
-export function LinkConsole({sources,send,inspect,copies,elapse,highlight,revision,running,trafficKeys,profile}:RequestPanelProps) {
+export function LinkConsole({stats,sources,send,inspect,copies,elapse,highlight,revision,running,trafficKeys,profile}:RequestPanelProps) {
   const [strategy,setStrategy]=useState<Strategy>("invalidate");
   const [confirm,setConfirm]=useState("");
   const [destination,setDestination]=useState("https://example.com/summer-concert");
@@ -111,7 +111,13 @@ export function LinkConsole({sources,send,inspect,copies,elapse,highlight,revisi
     seek(0);play(true);highlight(trace.steps[0]);
   }
   const cacheRead=steps.find(h=>h.action==="get" && h.kind==="cache");
-  const mismatch=records.some(a=>a.kind==="cache" && a.value!==undefined && !records.some(b=>b.kind==="database"&&a.value===b.value));
+  const read=steps.find(h=>h.kind==="database"&&(h.action==="hit"||h.action==="miss"));
+  const role=read&&stats.metrics[read.node]?.group?.role;
+  const primary=read&&stats.metrics[read.node]?.group?.primary;
+  const stale=role==="Read replica"&&read?.storage?.find(r=>r.id===primary)?.value!==read?.storage?.find(r=>r.id===read.node)?.value;
+  const groups=Object.values(stats.metrics).flatMap(m=>m.group?.role==="Primary"?[m.group]:[]);
+  const pending=groups.filter(g=>g.pending>0);
+  const mismatch=records.some(a=>a.kind==="cache" && a.value!==undefined && !records.some(b=>b.kind==="database"&&stats.metrics[b.id]?.group?.role!=="Read replica"&&a.value===b.value));
   return <section className={s.panel}>
     <div className={s.head}><Link2 size={17}/>Try one request
       <small>Simulation only · Sending pauses load traffic. Reset clears links.</small>
@@ -145,6 +151,7 @@ export function LinkConsole({sources,send,inspect,copies,elapse,highlight,revisi
           <span>302 → {result.value}</span>
           {valid(result.value??"")&&<a href={result.value} target="_blank" rel="noopener noreferrer">Visit destination ↗</a>}
         </>:<span>{last.type==="create"?"201 · Link created":last.type==="update"?"Database updated":last.type==="delete"?"Link deleted":"Database unchanged"}</span>}
+      {active&&role&&<small>{role} · {read?.node}{stale?" · This copy is behind the primary. Advance the copy and retry.":""}</small>}
       {changes && last.type!=="redirect" && <small>{changes}</small>}
       <small>{last.trace.elapsedMs} ms simulated</small>
       {result.ok && last.type==="redirect" && cacheRead && <small>{steps.some(h=>h.action==="miss")?"Cache miss · Read from storage and fill cache":"Cache hit · No database read"}</small>}
@@ -165,8 +172,10 @@ export function LinkConsole({sources,send,inspect,copies,elapse,highlight,revisi
     {code&&<div className={s.storage}>
       <strong>{replaying?"Replay":"Stored copies"} · {code}</strong>
       {records.length===0&&<small>No entry for this code</small>}
-      {records.map(r=><span key={r.id}><b>{r.id}</b> · {r.value??"Empty"} {r.remainingMs!==null&&" · "+Math.ceil(r.remainingMs/1000)+"s TTL"} {!r.online&&" · offline"}</span>)}
+      {records.map(r=><span key={r.id}><b>{r.id}</b> {stats.metrics[r.id]?.group?.role} · {r.value??"Empty"} {r.remainingMs!==null&&" · "+Math.ceil(r.remainingMs/1000)+"s TTL"} {!r.online&&" · offline"}</span>)}
       {!replaying && last?.type==="create" && result?.ok && last.code===code && <small>Open twice to compare the paths. Connect a cache to the app to reuse the first lookup.</small>}
+      {!replaying&&pending.length>0&&<><small>Replication lag · recent changes may be missing on the replica. A cache can keep an old answer after the copy catches up.</small>
+        <button disabled={running} onClick={()=>{elapse(Math.max(1000,...pending.map(g=>g.remaining+100)));setLast(undefined)}}>Advance copy</button></>}
       {mismatch&&<em>Cache differs from storage.</em>}
     </div>}
     {code&&<div className={s.manage}>
@@ -192,6 +201,3 @@ export function LinkConsole({sources,send,inspect,copies,elapse,highlight,revisi
     </details>}
   </section>;
 }
-
-
-

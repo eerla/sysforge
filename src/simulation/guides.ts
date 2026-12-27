@@ -81,7 +81,7 @@ export const guides:Record<Kind,ComponentGuide>={
   database:{
     purpose:"Stores records the service needs to remember between requests. Each record has a key that the app uses to find its value.",
     without:"The app cannot save new records or look up missing data. A cached copy might still answer a read until it expires.",
-    scaling:"Increase operations per second to process more reads and writes. Each database here has its own records. Adding another does not copy them.",
+    scaling:"Increase operations per second to process more reads and writes. Separate databases have independent records. In URL Shortener, use Add read replica to copy records or Split into shards to divide them.",
     tradeoff:"Reads and writes share capacity. A longer waiting line can prevent some rejections while making people wait longer.",
     example:"A crawler claims a URL in one database operation. Only the first claim succeeds, even when two pages discover the same link together.",
     experiment:"Select the database, create a record and watch when it appears. Then lower capacity and compare waiting requests with completed requests.",

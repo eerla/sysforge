@@ -9,7 +9,10 @@ import {crawler} from "./crawler.ts";
 const graph=c=>({nodes:c.nodes,edges:c.edges,offline:[]});
 
 test("learning path counts unique earned missions and resumes at the first missing one",()=>{
-  assert.equal(total,23);
+  assert.equal(total,25);
+  const existing=pathStatus({"url-shortener":["wire","link","load","hit","fresh","share","survive"]});
+  assert.equal(existing[0].count,7);
+  assert.equal(existing[0].next.id,"replica");
   const entries=pathStatus({"url-shortener":["wire","wire","hit","unknown"],notifications:["Intake"]});
   assert.equal(entries[0].count,2);
   assert.equal(entries[0].href,"/playground/url-shortener?mission=link");
