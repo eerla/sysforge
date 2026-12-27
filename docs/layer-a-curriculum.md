@@ -1,6 +1,6 @@
 # SysForge · Layer A curriculum and delivery plan
 
-**Current handoff · 10 of 20 live.** Levels 1–3 are implemented. See the [implementation guide](layer-a-build-guide.md) for scope and tests. **Database indexing (#8)** opens Level 3. **Replication (#9)** is live. **Sharding (#10)** completes Level 3. Feature development is frozen for [human validation](README.md). Concept 11 is a candidate after review.
+**Current handoff · 10 of 20 live.** Levels 1–3 are implemented. See the [cross-layer learning path](curriculum-blueprint.md) for lab missions and the [implementation guide](layer-a-build-guide.md) for scope and tests. Feature development is frozen for [human validation](README.md). Concept 11 is a candidate after review.
 
 The [roadmap data](../src/components/learning/layerA.ts) controls order, prerequisites and launch links. The [homepage map](../src/components/learning/ConceptMap.tsx) renders it. Use this document for teaching intent. Resolve any mismatch against the actual routes before changing either source. Older track lists, the six-level blueprint and the playground backlog are not the Layer A build queue.
 

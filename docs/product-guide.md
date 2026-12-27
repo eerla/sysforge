@@ -4,6 +4,16 @@ SysForge is a browser-based simulator. Use it to answer a question about a desig
 
 [Release scope](README.md) · [All routes](navigation.md) · [Learn](#learn) · [Build](#build) · [Challenge](#challenge) · [Saving and returning](#saving-and-returning)
 
+## Choosing a lab
+
+[Practice labs](http://localhost:3000/practice) shows the goal, completed count and progress bar for each system. **Start** begins the course. **Continue** opens the first unfinished mission, even if you tried a later one. **Review** appears once all missions are complete. **Resume draft** reopens your saved workspace, which can be a different mission or mode.
+
+Choose **View missions** on a card. Opening another card closes the previous list.
+
+- **Guided missions** pairs each numbered task with a concept. Done marks earned credit. Up next highlights the first remaining task. Pick any row to explore out of order.
+- **Practice independently** offers Sandbox and the beginner lab's Challenge.
+- **Optional resources** groups primers, related concepts and design briefs where available. The two URL Shortener primers have their own checkmarks.
+
 ## First working system
 
 1. Open [Labs](http://localhost:3000/practice) and choose **Start · Wire a service** in URL Shortener. In a returning session, choose the mission under **View missions**. In Guided Build, open **More tools** for Save, Load and available workload controls. Save an existing design before replacing it.
@@ -77,9 +87,7 @@ The remaining ten roadmap entries describe future standalone experiments. A mech
 
 **[Notification System](http://localhost:3000/playground/notifications?mission=Intake) · 5 missions.** Acceptance, queue lifecycle, buffering, consumer capacity, retries and idempotency. Start with inbox intake, then use **Messages** to compare publishing and actual delivery. Waiting jobs exclude some work already claimed by a worker. Unfinished includes work in progress. Check the recipient inbox, retry attempts and dead letters. Consumer capacity uses 25% worker speed. The Challenge uses 50%.
 
-In the Crawl monitor, **Trace this page** filters the log to a repeated download or skipped discovery. **Show all** restores the log.
-
-**[Web Crawler](http://localhost:3000/playground/web-crawler?mission=Discover) · 4 missions.** Link discovery, host scheduling, deduplication and retry ownership. Use **Crawl monitor** to select a URL and trace repeated visits. A shared seen store prevents duplicate scheduling. A claim does not prove a successful download. The queue controls whether a failed fetch gets another try. Sites are simulated.
+**[Web Crawler](http://localhost:3000/playground/web-crawler?mission=Discover) · 4 missions.** Link discovery, host scheduling, deduplication and retry ownership. Use **Crawl monitor** to select a URL and trace repeated visits. A shared seen store prevents duplicate scheduling. A claim does not prove a successful download. The queue controls whether a failed fetch gets another try. Sites are simulated. **Trace this page** filters the log to an observed repeat or skipped discovery. **Show all** restores the log.
 
 ### Comparing and sizing
 
@@ -87,13 +95,13 @@ In the Crawl monitor, **Trace this page** filters the log to a repeated download
 
 **Compare.** Pause, save a baseline, change one component and choose Compare designs. Both runs use baseline generator rates and fresh stores. Scheduled scenarios use their test window. Other comparisons run for five simulated seconds. Inspect completed work, backlog, failures and cost when shown. The comparison leaves the live run alone.
 
-**Estimate.** Predict app count, check the calculation and change one assumption. For URL Shortener, multiply daily creations by one plus opens per link, divide by 86,400 and multiply by the peak factor. Divide by per-server capacity times target utilization as a fraction, then round up. This estimates the app tier. Applying a supported peak changes total traffic, while the workload retains its mix.
+**Estimate.** Predict app count, check the calculation and change one assumption. For URL Shortener, multiply daily creations by one plus opens per link, divide by 86,400 and multiply by the peak factor. Divide by per-server capacity times target utilization as a fraction, then round up. This estimates the app tier. Applying a supported peak changes total traffic while retaining the workload mix. Pause first and use one generator. The 20,000/s application limit does not cap the calculation. With the default assumptions, doubling daily link creation from 10 to 20 million raises the estimate from 16 to 32 servers and puts the calculated peak above that limit.
 
 **Cost.** In URL Shortener, open Cost to inspect the breakdown or set an optional budget. It applies to comparisons and new resilience tests. A generator is free. Each other provisioned node costs at least one unit, scaling proportionally above its default capacity. Idle and offline nodes still count. These practice units exclude storage size and runtime. Pastebin storage credits and the scaling experiment's monthly estimates are separate models.
 
 ## Challenge
 
-Open View missions and choose Challenge on [Labs](http://localhost:3000/practice) or select the third mode in a beginner playground. Use one traffic generator. **Test my design** runs an isolated, fixed workload against the applied design with fresh data and online nodes. Watch the active paths, then inspect the reported component. Change one thing and **Retest design**. **Test details** contains goals, a hint after failure and the previous attempt when available. The fixed budget applies even if the Sandbox budget differs.
+On [Labs](http://localhost:3000/practice), select **View missions → Practice independently → Challenge** or select the third mode in a beginner playground. Use one traffic generator. **Test my design** runs an isolated, fixed workload against the applied design with fresh data and online nodes. Watch the active paths, then inspect the reported component. Change one thing and **Retest design**. **Test details** contains goals, a hint after failure and the previous attempt when available. The fixed budget applies even if the Sandbox budget differs.
 
 | Direct entry | Workload and pass conditions | Budget |
 | --- | --- | --- |
@@ -115,4 +123,4 @@ Open View missions and choose Challenge on [Labs](http://localhost:3000/practice
 
 The roadmap offers **Continue learning** once you have a nonempty beginner draft. **Replay** means the mission is already credited and the new attempt can start with a fresh prediction.
 
-Use the same browser profile, host and port to return. Private browsing, cleared site data or blocked local storage can remove or prevent saved work. Use example data only. Open View missions under URL Shortener for the optional Trace a request and Read the gauges primers. Their checkmarks remain separate from mission counts.
+Use the same browser profile, host and port to return. Private browsing, cleared site data or blocked local storage can remove or prevent saved work. Use example data only. A different browser profile or port has its own progress.

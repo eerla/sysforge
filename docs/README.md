@@ -2,7 +2,7 @@
 
 **Feature freeze for learner validation.** The question for this release is whether a beginner can change a system, spot a failure, repair it and explain the result using evidence. The next milestone is a moderated pilot.
 
-[Product guide](product-guide.md) · [Navigation audit and route inventory](navigation.md) · [Study protocol](beginner-usability.md) · [Learner tasks](beginner-task-cards.md) · [Blank scorecard](beginner-scorecard.csv)
+[Product design](sysforge_master_blueprint.md) · [Architecture](simulation-platform-plan.md) · [Learning path](curriculum-blueprint.md) · [Product guide](product-guide.md) · [Navigation audit and route inventory](navigation.md) · [Study protocol](beginner-usability.md) · [Learner tasks](beginner-task-cards.md) · [Blank scorecard](beginner-scorecard.csv)
 
 ## What is actually built
 
@@ -18,7 +18,7 @@ A mission is one guided task. A Challenge is a timed test of an architecture. A 
 
 ## Evidence and open questions
 
-- The navigation cleanup passed **178 automated tests**, the production build and lint on the changed files. The browser check confirmed that the old Level 1 bookmark opens URL Shortener in Labs. [Reproduction commands](../README.md).
+- The Labs card redesign passed **178 automated tests**, the production build and lint on the changed files. Browser checks covered restored progress, the old Level 1 bookmark, desktop mission layout, five cards at 375 px width and optional resources. The nine-task AI walkthrough preceded the final card redesign. [Reproduction commands](../README.md).
 - An AI walkthrough exercised H, U, N, R, W, P, X, E and S. The database inspector duplicated controls after Apply, and replacing a counter produced an unclear error. Both fixes were checked again in the browser. [Earlier AI pilot](beginner-ai-pilot.csv) and [Phase E observations](beginner-ai-phase-e.csv) are historical.
 - **Human validation is pending.** The participant rows in the CSV are a schedule. Leave them blank until real sessions. The actual study samples Guided Build and shared tools. It does not establish usability of every mission, all ten experiments or the five Challenge tests.
 - Watch for confusion between Continue and Resume, accepted and delivered work, or pending and failed requests. Ask for the learner's interpretation before offering help.
@@ -35,9 +35,8 @@ A mission is one guided task. A Challenge is a timed test of an architecture. A 
 | Reference | Use |
 | --- | --- |
 | [Layer A curriculum](layer-a-curriculum.md) and [experiment guide](layer-a-build-guide.md) | Ordered concepts and experiment design constraints. Entries 11–20 are proposals |
-| [Playground backlog](playground-todo.md) | Capability history, validation tasks and deferred ideas |
-| [Simulation plan](simulation-platform-plan.md) | Earlier implementation phases, teaching guardrails and model assumptions |
-| [Six-level blueprint](curriculum-blueprint.md) and [231-topic audit](curriculum-audit.csv) | Original grouping and overlap analysis behind the retired lab path |
-| [Master blueprint](sysforge_master_blueprint.md) and [RAG sample](rag_lab_sample.html) | Historical vision and standalone mockup |
+| [Playground backlog](playground-todo.md) | Validation tasks and deferred ideas |
+| [Original planning documents](archive/README.md) | Earlier vision, simulation phases, retired six-level curriculum and scenario proposals |
+| [231-topic audit](curriculum-audit.csv) and [RAG sample](rag_lab_sample.html) | Historical data and standalone mockup, excluded from release counts |
 
 Use this page for release scope and the [route inventory](navigation.md) for what is exposed. If they diverge from the implementation, reconcile them against the registry and the built routes before changing learner-facing content.

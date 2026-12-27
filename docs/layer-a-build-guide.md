@@ -9,8 +9,8 @@ Read [the roadmap](layer-a-curriculum.md) and the repository [instructions](../A
 A beginner should be able to make a prediction, change one thing, see what happened, undo it and explain why the result changed. The goal is to discover why a design exists. Each experiment should take roughly 5–10 minutes.
 
 - **A · Concepts.** Start with a working, prewired example. One question, one clear first action, one visible consequence. Preserve free exploration. No mandatory walkthrough, diagram construction, quiz gate, budget challenge or prerequisite lock.
-- **B · System design labs.** Keep architecture construction, Guided Build, Sandbox, missions and manual saves in the playground. Reuse its models without bringing its entire interface into a concept.
-- **C · Engineering challenges.** Leave open-ended performance, cost and reliability constraints for optional challenges. A short comparison in A can illustrate cost without scoring a design.
+- **B · System design labs.** Keep architecture construction, Guided Build, Sandbox, missions and manual saves in the playground. See the [current architecture](simulation-platform-plan.md). Reuse its models without bringing its entire interface into a concept.
+- **C · Engineering challenges.** The five beginner playgrounds expose fixed engineering tests in Challenge mode. Keep scored performance, cost and reliability constraints there. A short comparison in A can illustrate cost without scoring a design.
 - Preserve existing routes, scenarios, local storage and unrelated work. No new navigation hierarchy, global state migration, external service, package or generic framework just to ship a lesson. If a model needs new shared behavior, describe the missing capability, implement the smallest general primitive in scope and regression-test consumers. Never branch the engine on a lesson ID.
 
 ## First screen and interaction contract
@@ -50,7 +50,7 @@ Browser review of #3, with no hint panels opened. This is an AI walkthrough, not
 | Upgrade database too | Old requests can finish faster than arrivals. Eventually both lines clear, 2,000/s finish at 100 ms, zero rejections. | Distinguish recovery from the first improved second. |
 | Reset, choose 1,200/s, upgrade only the app | 1,200 replies/s, no queue after recovery | One upgrade suffices at this demand. |
 
-**Review notes, no UI changes requested.** The current explanation names the limiting stage immediately. A learner can follow it without diagnosing independently. Consider showing “Which line is growing?” before revealing the cause, and label “Started / capacity” as “Started this second / maximum”. Try the 1,200/s case as a prediction with real beginners. The lower capacity sets the sustained limit here because each request visits both stages once. That shortcut breaks as soon as a cache skips a stage.
+**Observation to validate after the freeze.** The current explanation names the limiting stage immediately. A learner can follow it without diagnosing independently. Consider showing “Which line is growing?” before revealing the cause, and label “Started / capacity” as “Started this second / maximum”. Try the 1,200/s case as a prediction with real beginners. The lower capacity sets the sustained limit here because each request visits both stages once. That shortcut breaks as soon as a cache skips a stage.
 
 ## 6 · Caching — live
 
@@ -67,7 +67,7 @@ Live at `/experiments/caching`. The app fails on an offline cache until the lear
 - **Tests before publishing.** Bypass reads the database. Cold then warm produces one miss, one hit and one database lookup across the pair. Database-only update yields an old hit before expiry. Invalidation preserves the database. Expiry or invalidation makes the next read fetch the new value. Assert offline behavior, recovery, identical reset and no load counters leaking into manual results. A beginner should predict which copy answers the next click and the price of keeping it longer.
 - **Out of scope.** Multiple caches, eviction policy comparison, stampede prevention, replica lag, extra infrastructure editors. Keep those in existing labs or later proposals.
 
-## 7–20 · Traffic management and future experiments
+## 7–10 · Other live experiments
 
 Concepts 7–10 are live. Synchronous vs asynchronous processing (#11) is a candidate after validation. Each later row is a single future slice. The numbers define reproducible teaching examples. Calculate results from the model. Where a proposed feature is missing, test a small adapter before expanding shared infrastructure. Use the [roadmap](layer-a-curriculum.md) for prerequisites.
 
@@ -79,11 +79,13 @@ Use `src/simulation/backpressure.ts` with the engine’s optional onFinish obser
 
 ### Data and storage
 
-| # and proposed slug | Starting state and action | Model and acceptance test | Stop before |
+| Live experiment | Starting state and action | Model and acceptance test | Stop before |
 |---|---|---|---|
 | 8 · [Indexing](http://localhost:3000/experiments/indexing) · live | Look up /summer in the last row of 12, 100 or 10,000 links. Compare /bay at the start and /missing. Toggle a sorted index. Insert a new link. | Use a deterministic scan and binary search over index keys. Count actual comparisons and index maintenance separately. Same result for present and absent keys, fewer comparisons for the large last-key lookup, extra write work. | Inventing disk latency or claiming binary search models a production database engine. |
 | 9 · [Replication](http://localhost:3000/experiments/replication) · live | Start with /summer on the primary. Add a replica and compare one-second read bursts independently of the manual clock. Update the primary, read either copy and step through 0 or 3 s propagation delay. Open /summer twice under alternating and primary-only routing. Compare confirming immediately after the primary writes with waiting for both copies. | Track versioned writes with simulated apply times and per-node reads. The delayed replica returns the prior value until applied. Both agree after catch-up. Writes still go to the primary. The wait adds the simulated copy delay to the measured primary request. Replay never advances routing or the copy clock. Show traffic utilization per node and compare backlog against the same primary-only burst. | Elections or quorum protocols. |
 | 10 · [Sharding](http://localhost:3000/experiments/sharding) · live | Route 100 distinct links across two stores. Compare owner ID and short code as keys. Give one owner 80 links, then make one link account for 80% of reads. | Compare one store with two writable shards. Use deterministic routing and the same 1,600 requests per run, paced evenly per store. Manual edits persist across layout snapshots. Show stored keys, requests and queues per shard. Totals reconcile. A better key can distribute one owner's links, but one hot link still maps to one shard. | Automatic rebalancing, live resharding or replicas. |
+
+## 11–20 · Proposed experiments after validation
 
 ### Distributed communication
 
@@ -109,7 +111,7 @@ Use `src/simulation/backpressure.ts` with the engine’s optional onFinish obser
 
 1. Read the current user scope, AGENTS.md and relevant installed Next.js guide under `node_modules/next/dist/docs/` before coding. Inspect the previous and next routes and existing tests. Check working tree changes. Keep unrelated work intact.
 2. Write down the one prediction, fixed variables, adjustable variable, bad choice and observable recovery. Test the adapter directly with a repeatable fixture, including boundary values and reset. Add a regression test for any shared engine change.
-3. Wire the smallest complete page. Update the action, adjacent links, labs index and roadmap row in the same change. Keep planned rows unlaunched. If a shipped design differs from this proposal, record the actual behavior and reasoning. Move the next-build pointer.
+3. Wire the smallest complete page. Update the action, adjacent links, labs index and roadmap row in the same change. Keep planned rows unlaunched. If a shipped design differs from this proposal, record the actual behavior and reasoning. Update delivery status and retain the distinction between live and planned topics.
 4. From the repository root, run the following checks. Extend the lint paths to every changed source file. For documentation alone, check links, route inventory and roadmap consistency instead.
 
 ```sh

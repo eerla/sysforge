@@ -12,10 +12,10 @@ The old page is a compatibility entry. [Level 1](http://localhost:3000/practice/
 
 | Destination | Entry point and behavior |
 | --- | --- |
-| `/` and `/#concept-1` through `/#concept-20` | Roadmap. Expand a topic for its question, prerequisites, experiment if live and relevant practice. Live experiment links also appear above the map. |
+| `/` and `/#concept-1` through `/#concept-20` | Roadmap. Expand a topic for its question, prerequisites, experiment if live and relevant practice. Open experiment launches a live topic. A returning learner may see Continue learning above the map for a saved beginner draft. |
 | `/experiments/<slug>` | Ten standalone pages. [Experiment guide and exact links](product-guide.md#learn). An experiment can offer Apply in a lab. Review concepts opens an embedded view inside a lab. |
-| `/practice` | Labs. Start opens the first mission. Continue opens the first unfinished mission. Resume opens the saved draft. Review appears when the course is complete. |
-| `/practice#<lab-id>` | Anchors for the seven guided cards. Only one mission list opens at a time. Expand View missions for individual tasks, Challenge where available, and Sandbox. Concepts lists related experiments when mapped. |
+| `/practice` | Labs. Start opens the first mission. Continue opens the first unfinished mission. Resume draft reopens the saved workspace, which can be a different mission or mode. Review appears when the course is complete. |
+| `/practice#<lab-id>` | Anchors for the seven guided cards. Only one mission list opens at a time. View missions reveals a numbered list with concepts, Done and Up next. Practice independently contains Sandbox and any Challenge. Optional resources groups related concepts, primers and design briefs where available. |
 | `/playground/<lab-id>` | Shared workspace. Use the three mode buttons in a beginner lab. A Challenge link under View missions → Practice independently opens its test directly. [Mode links and goals](product-guide.md#challenge). |
 | `/practice/path#level-0` through `#level-5` | Legacy links only. Levels 0–2 open URL Shortener, 3 opens Notifications, 4 opens Intermediate labs and 5 opens design briefs. Without a recognized hash the destination is Labs. |
 | `/problems/<slug>` | Five Design brief links under View missions. Expand [More design briefs](http://localhost:3000/practice#cases) for the other 13. A matching name alone does not mean a playable lab exists. |
@@ -42,12 +42,12 @@ The production route manifest contains 63 concrete page paths excluding framewor
 - Each playground header returns to its lab row or the prototype section. Brief links back to intermediate rows automatically open the section. The archive uses separate learning formats and scores.
 - The archived dispatcher implements six labs. Metadata-only slugs for HNSW, data skew and cache stampedes have no simulation and are excluded from routing.
 
-## After validation
+## What to watch during validation
 
 Observe whether new learners find Start, distinguish Continue from Resume, discover the Challenge button and return from a concept review. If someone uses an old bookmark, check where they expected to land. Preserve mission IDs, saved layouts and primer records when addressing reported issues.
 
 ## Verification sources
 
-[Home](../src/components/learning/ConceptMap.tsx) · [Labs](../src/components/learning/BeginnerPath.tsx) · [Bookmark mapping](../src/components/learning/legacyNavigation.ts) · [Mission grouping](../src/components/learning/firstJourney.ts) · [Intermediate inventory](../src/components/learning/intermediate.ts) · [Catalog](../src/content/catalog.ts) · [Mode and draft resolution](../src/components/learning/resume.ts).
+[Home](../src/components/learning/ConceptMap.tsx) · [Labs](../src/components/learning/BeginnerPath.tsx) · [Bookmark mapping](../src/components/learning/legacyNavigation.ts) · [Mission order](../src/components/learning/path.ts) · [Returning learners](../src/components/learning/ContinueLab.tsx) · [Intermediate inventory](../src/components/learning/intermediate.ts) · [Catalog](../src/content/catalog.ts) · [Mode and draft resolution](../src/components/learning/resume.ts).
 
 After a build, compare the page paths in `.next/prerender-manifest.json` against this list. Check menu entries and fragment destinations in the browser separately. The manifest alone cannot verify client-side selection or discoverability.
