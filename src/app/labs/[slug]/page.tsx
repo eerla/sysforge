@@ -9,7 +9,7 @@ export function generateStaticParams() {
 
 export default async function LabPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  if (!LAB_METADATA[slug]) {
+  if (!ARCHIVED_LAB_SLUGS.some(id=>id===slug) || !LAB_METADATA[slug]) {
     notFound();
   }
   return <LabDispatcher slug={slug} />;
