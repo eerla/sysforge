@@ -1,0 +1,10 @@
+.dialog{margin:auto;width:min(420px,94vw);max-height:92dvh;overflow:auto;border:1px solid #415370;border-radius:16px;background:#141d30;color:#eff5ff;padding:20px}
+.dialog::backdrop{background:#070c18b8}
+.dialog form,.dialog label{display:grid;gap:8px;font-size:14px}
+.dialog h2{font-size:20px;font-weight:650}
+.dialog input,.dialog select{width:100%;min-width:0;background:#0d1525;color:inherit;border:1px solid #455776;border-radius:8px;padding:6px;accent-color:#7ae6ce}
+.dialog p{font-size:13px;color:#bccce2;line-height:1.45}
+.dialog footer,.chart{display:flex;gap:5px;align-items:end;justify-content:end;margin-top:6px}
+.chart{height:44px}
+.chart i{background:#7ae6ce;flex:1;border-radius:3px}
+.dialog footer button[type=submit]{background:#7ae6ce;color:#102125}

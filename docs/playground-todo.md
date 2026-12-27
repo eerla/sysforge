@@ -1,5 +1,21 @@
 # Playground challenge TODO
 
+## Beginner beta · Feature freeze for learner validation
+
+Keep the ten concept experiments and five beginner labs in scope. Pause new content and features while running the [beginner study](beginner-usability.md). Record blockers before changing the design.
+
+| Lab | Challenge | What to observe |
+| --- | --- | --- |
+| URL Shortener | /summer goes viral | Can learners explain how a faster app changes database demand? |
+| Rate Limiter | Protect a busy API | Can they tell intentional limits from service errors? |
+| Pastebin | A paste goes viral | Can they explain why repeated reads can bypass object storage? |
+| Notification System | Flash sale delivery | Can they tell acceptance from delivery? |
+| Web Crawler | Crawl without overwhelming hosts | Can they distinguish pacing, duplicate visits and retries? |
+
+Start from Labs. Ask learners to find Challenge, test Starter, explain the result, change one thing and retest without coaching. Record where they first need help and whether they can explain the change. A passing score alone does not demonstrate understanding.
+
+URL Shortener shares its canvas across modes. The other four labs use a separate challenge draft because their available components vary by scenario. Switching those workspaces resets live simulations. All challenge attempts use fixed workloads, fresh data and illustrative budgets.
+
 ## Phase D · Beginner usability
 
 - [x] Prepare the [moderated study, learner cards and scorecard](beginner-usability.md).

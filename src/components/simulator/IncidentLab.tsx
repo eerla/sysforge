@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createSimulation } from "@/simulation/engine";
+import {budgetLabel,units} from "@/simulation/costs";
 import { components } from "@/simulation/components";
 import { incidents, provisionedUnits, startIncident, trialNodes, type Report, type Incident } from "@/simulation/incidents";
 import type { Challenge } from "@/simulation/types";
@@ -11,14 +12,14 @@ const fmt=(n:number)=>n.toLocaleString("en-US",{maximumFractionDigits:2});
 const pct=(n:number)=>(100*n).toFixed(3)+"%";
 const phases=[["Baseline",0,10],["Incident",10,15],["Recovery",15,30]] as const;
 function summary(r:Report){
-  return `${r.target} · ${pct(r.fraction)} successful · p95 ${r.current.p95Ms===null?"—":r.current.p95Ms+" ms"} · ${fmt(r.cost)} units`;
+  return `${r.target} · ${pct(r.fraction)} successful · p95 ${r.current.p95Ms===null?"—":r.current.p95Ms+" ms"} · ${units(r.cost)} units${r.budget?" · Budget "+units(r.budget.limit)+" · "+budgetLabel(r.cost,r.budget.limit):""}`;
 }
 
 function Evidence({r}:{r:Report}){
   const {current:m,samples,goals}=r;
   const peak=Math.max(1,...samples.map(v=>v.successes+v.failures));
   const phase=samples.length<=10?"Baseline":samples.length<=15?"Incident":"Recovery";
-  const outcome=!m.arrivals?"No traffic":!r.exercised?"Target idle":r.met?"Targets met":"Targets missed";
+  const outcome=!m.arrivals?"No traffic":!r.exercised?"Target idle":r.met?"Targets met":r.performanceMet?"Performance met · Over budget":"Targets missed";
   const reasons=Object.entries(m.reasons).sort((a,b)=>b[1]-a[1]);
   return <>
     <div className={s.line}>
@@ -55,12 +56,14 @@ function Evidence({r}:{r:Report}){
         {m.p95Ms!==null && m.p95Ms>goals.p95Ms && "The slowest 5% exceeded the latency goal. "}
         {r.kind==="database" ? `${r.target} dropped from ${r.capacity} to ${r.reduced} operations/s. Peak queue across the run was ${fmt(m.metrics[r.target].peakQueue)}. `:
         r.kind==="cache"?"The cache restarted empty. Misses after recovery require database reads. ":"Only requests routed to a healthy server can succeed during the outage. "}
-        {r.met?"Can you meet both goals with fewer units?":incidents[r.kind].hint}</>}
+        {r.budget&&!r.budget.within&&"Over budget. Check idle components or reduce excess capacity, then retest. "}
+        {r.met?"Can you meet the goals with fewer units?":!r.performanceMet&&incidents[r.kind].hint}</>}
     </p>}
   </>;
 }
 
-export function IncidentLab({challenge,live,profile,running}:{
+export function IncidentLab({challenge,live,profile,running,budget}:{
+  budget?:number;
   challenge:Challenge; live:ReturnType<typeof createSimulation>; profile:number; running:boolean;
 }){
   const [kind,choose]=useState<Incident>("app");
@@ -75,7 +78,7 @@ export function IncidentLab({challenge,live,profile,running}:{
   const load=challenge.workloads?.[profile-1]?.name??"Default load";
   const canRun=target && challenge.nodes.some(n=>n.type==="traffic" && (n.config?.capacity??components.traffic.defaults.capacity)>0);
   function start(){
-    const step=startIncident(createSimulation,{...challenge,nodes:trialNodes(challenge.nodes,live)},components,profile,target);
+    const step=startIncident(createSimulation,{...challenge,nodes:trialNodes(challenge.nodes,live)},components,profile,target,budget);
     if(report?.done) compare(report);
     show(step());
     timer.current=setInterval(()=>{
@@ -95,20 +98,20 @@ export function IncidentLab({challenge,live,profile,running}:{
           {!target && <option value="">No target</option>}
           {options.map(n=><option key={n.id}>{n.id}</option>)}
         </select>
-        <span>{load} · {fmt(provisionedUnits(challenge.nodes,components))} units</span>
+        <span>{load} · {units(provisionedUnits(challenge.nodes,components))} units</span>
         {busy?<button onClick={()=>{clearInterval(timer.current);show(previous);compare(undefined)}}>Stop test</button>:
           <button disabled={!canRun||running} onClick={start}>Run test</button>}
       </div>
       <p>{running?"Pause live traffic to start a test. ":!target?`Add a ${components[kind].label.toLowerCase()} to test it. `:!canRun?"Add a traffic generator with positive capacity. ":""}
         At 10 s · {incidents[kind].effect} Restored at 15 s.</p>
-      <p>Goal · {pct(challenge.goals.successFraction)} successful by 30 s · p95 ≤ {challenge.goals.p95Ms} ms. Pending requests count against success.</p>
+      <p>Goal · {pct(challenge.goals.successFraction)} successful by 30 s · p95 ≤ {challenge.goals.p95Ms} ms. Pending requests count against success. {budget!==undefined&&"Stay within "+units(budget)+" units. The test uses the budget at launch."}</p>
       <details><summary>Test inputs and cost assumptions</summary>
         <p>Each test copies the current wiring, settings, sample links and your links at launch. All nodes start online with empty queues and cold caches. Generated data starts fresh. The canvas stays independent.</p>
         <p>Each provisioned component costs one illustrative unit at its default capacity or below. Above that, units scale with capacity. Traffic generators are free. Offline and idle resources still count. Memory and storage size are excluded.</p>
         <p>{challenge.available.map(kind=>components[kind]).filter(c=>c.category!=="Workload").map(c=>c.label+" "+fmt(c.defaults.capacity)+"/s").join(" · ")}</p>
       </details>
-      {report && <><b>{incidents[report.kind].name} · {challenge.workloads?.[report.profile-1]?.name??"Default load"}</b><Evidence r={report}/></>}
-      {previous && <p>Previous test · {incidents[previous.kind].name} · {challenge.workloads?.[previous.profile-1]?.name??"Default load"} · {summary(previous)}</p>}
+      {report && <><b>{incidents[report.kind].name} · {report.workload}</b><Evidence r={report}/></>}
+      {previous && <p>Previous test · {incidents[previous.kind].name} · {previous.workload} · {summary(previous)}</p>}
     </div>
   </details>;
 }

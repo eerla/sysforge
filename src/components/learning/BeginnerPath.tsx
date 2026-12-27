@@ -3,6 +3,8 @@
 import Link from "next/link";
 import {useEffect,useSyncExternalStore} from "react";
 import {ArrowRight,Check} from "lucide-react";
+import {LabConcepts} from "./PracticeLinks";
+import {briefs,labFor} from "@/simulation/engineering";
 import {draftKey} from "./resume";
 import {path,pathStatus} from "./path";
 import {intermediatePath,intermediatePathStatus} from "./intermediate";
@@ -50,17 +52,19 @@ export function LabMap(){
   return <div className={s.page}>
     <h1>Practice labs</h1>
     <p>Pick up a saved design or start a mission. See your progress on the <Link href="/practice/path">lab path</Link>.</p>
-    <p>Concept experiments · <Link href="/experiments/networking">Networking</Link> · <Link href="/experiments/throughput">Requests, latency & throughput</Link> · <Link href="/experiments/bottlenecks">Bottlenecks &amp; capacity</Link> · <Link href="/experiments/scaling">Vertical vs horizontal scaling</Link> · <Link href="/experiments/load-balancing">Load balancing →</Link></p>
+    <p><Link href="/">Explore the concept roadmap →</Link></p>
     {unavailable && <p>Progress cannot be saved in this browser.</p>}
     {items.map(({id,name,goal,course,complete,count,next,href})=>{
       if(!course || !next) return null;
       const topic=topicForMission(id,next.id);
+      const lab=labFor(id);
       const brief=CASE_STUDIES.find(item=>casePractice(item.slug)==="/playground/"+id);
       return <section className={s.row} key={id} id={id}>
         <div>
           <h2>{name} <small>{count} / {course.missions.length}</small></h2>
           <div className={s.actions}>
             {topic && <Link href={"/practice/path#level-"+topic[0]}>Level {topic[0]}</Link>}
+            {lab&&<Link href={"/playground/"+id+"?mode=sandbox&challenge="+briefs[lab].slug}>Challenge · {briefs[lab].title} →</Link>}
             <details>
               <summary>Missions</summary>
               <p>{goal}</p>
@@ -69,6 +73,7 @@ export function LabMap(){
               </Link>)}
               <Link href={"/playground/"+id+"?mode=sandbox"}>Open sandbox ↗</Link>
             </details>
+            <LabConcepts id={id}/>
             {brief && <Link href={"/problems/"+brief.slug}>Design brief</Link>}
           </div>
         </div>

@@ -1,3 +1,4 @@
+import {databaseGroups,validatePairs,type Pair} from "./databaseGroups.ts";
 import {usedBytes} from "./components.ts";
 import type { Call, Challenge, Context, Kind, Origin, Registry, Request, Result, Workflow } from "./types";
 import { Broker, type Task } from "./broker.ts";
@@ -25,6 +26,7 @@ type Job = {
   call?: Call;
 };
 type Runtime = Context & {
+  pair?:Pair;
   starts?:Map<string,number>;
   broker?:Broker;
   inputs:string[];
@@ -40,7 +42,7 @@ type Runtime = Context & {
   sequences: Map<number,number>;
 };
 
-type Graph = Pick<Challenge, "nodes" | "edges" | "available">;
+type Graph = Pick<Challenge, "nodes" | "edges" | "available" | "databasePairs">;
 
 function buildGraph(challenge: Graph, registry: Registry) {
   const nodes = new Map<string, Runtime>();
@@ -54,6 +56,7 @@ function buildGraph(challenge: Graph, registry: Registry) {
     if (!id || nodes.has(id)) throw new Error("Invalid or duplicate node " + id);
     if (!challenge.available.includes(type) || !Object.hasOwn(registry,type))
       throw new Error("Unsupported component " + type);
+    if(spec.pair&&!challenge.databasePairs)throw Error("Database pairs unavailable");
     const defaults = registry[type].defaults;
     const config = { ...defaults, ...overrides };
     for (const [field,value] of Object.entries(config)) {
@@ -65,7 +68,7 @@ function buildGraph(challenge: Graph, registry: Registry) {
     const userKeys=new Set(spec.userKeys);
     if (seed.length > (config.entries ?? Infinity)) throw new Error("Seed exceeds cache capacity");
     nodes.set(id, {
-      id, kind: type, config, online: true, now: 0, serviceSlots: 0, credit: 0, sequences: new Map(),
+      id, kind: type, pair:spec.pair, config, online: true, now: 0, serviceSlots: 0, credit: 0, sequences: new Map(),
       starts:type==="scheduler"?new Map():undefined,
       broker:type==="queue"?new Broker():undefined,inputs:[],forcedDown:false,enabled:true,
       quota:type==="limiter"?new Quota():undefined,
@@ -77,22 +80,34 @@ function buildGraph(challenge: Graph, registry: Registry) {
   }
   for (const [from,to] of challenge.edges) {
     const a = node(from), b = node(to);
-    if (!registry[a.kind].outputs.includes(b.kind) || a.targets.includes(to))
-      throw new Error("Invalid edge " + from + " → " + to);
-    // One ingress per source and one dependency per kind for each app.
-    if ((a.kind === "traffic" && a.targets.length) ||
-        (a.kind === "app" && a.targets.some(id => node(id).kind === b.kind)))
-      throw new Error("Ambiguous route at " + from);
+    if (a.targets.includes(to)) throw new Error(`${from} is already connected to ${to}.`);
+    if (!registry[a.kind].outputs.includes(b.kind))
+      throw new Error(`${from} cannot connect directly to ${to}. Select ${from} to see available connections.`);
+    // A paired store counts as one logical dependency.
+    const conflict = a.targets.find(id => {
+      if (a.kind === "traffic") return true;
+      if (a.kind !== "app" || node(id).kind !== b.kind) return false;
+      return b.kind !== "database" || (node(id).pair?.peer !== to && b.pair?.peer !== id);
+    });
+    if (conflict) {
+      const existing = a.targets.filter(id => node(id).kind === node(conflict).kind).join(" + ");
+      throw new ConnectionConflict(`${from} already uses ${existing}. Disconnect ${from} → ${existing} before connecting to ${to}.`);
+    }
     a.targets.push(to);
     b.inputs.push(from);
   }
 
+  validatePairs(nodes);
   return nodes;
 }
 
+export class ConnectionConflict extends Error {}
+
 export function createSimulation(challenge: Challenge, registry: Registry,
-  options: {queueTimeoutMs?: number; onSuccess?: (latencyMs:number)=>void} = {}) {
+  options: {queueTimeoutMs?: number; onSuccess?: (latencyMs:number)=>void;
+    onFinish?: (request:Readonly<Request>,result:Readonly<Result>,arrivalMs:number,finishMs:number)=>void} = {}) {
   const nodes = buildGraph(challenge, registry);
+  const groups=databaseGroups(nodes);
   for(const n of nodes.values()) n.storage=challenge.storage?.[n.kind];
   const checks=challenge.available.includes("limiter")?new QuotaLog():undefined;
   // Keep a stable working set per source, independent of dispatch and health.
@@ -106,7 +121,7 @@ export function createSimulation(challenge: Challenge, registry: Registry,
     for(const id of reachable){
       const n=nodes.get(id)!;
       for(const target of n.targets) reachable.add(target);
-      if(n.kind!=="database") continue;
+      if(n.kind!=="database"||groups.isReplica(n.id)) continue;
       for(const [key,item] of n.store){
         if(item.origin==="You") manual.add(key);
         else if(item.origin==="Sample") samples.add(key);
@@ -174,6 +189,12 @@ export function createSimulation(challenge: Challenge, registry: Registry,
   }
   let profile=0;
   let schedule=challenge.schedule;
+  let activeLoad:NonNullable<Challenge["workloads"]>[number]|undefined;
+  let loadMs=0;
+  function effectiveRate(n:Runtime){
+    const factor=n.kind==="traffic"?activeLoad?.factor?.(loadMs)??1:1;
+    return n.config.capacity*factor*(schedule?.rate?.(n.kind,now)??1);
+  }
   let outageTarget:string|undefined;
   const historyPoints:{ms:number;ready:number;arrivals:number}[]=[];
   const retired:{id:string;broker:Broker}[]=[];
@@ -220,6 +241,7 @@ export function createSimulation(challenge: Challenge, registry: Registry,
       record(job,steps[0].node,failure?"client-error":"success",undefined,failure);
     }
     lastResult = result;
+    options.onFinish?.(job.request,result,job.arrival,now);
     if (!result.ok) {
       log(job.app??"input",job.request.key,result.reason);
       failures++;
@@ -281,7 +303,8 @@ export function createSimulation(challenge: Challenge, registry: Registry,
     if(!owner.online) return reject(owner,job,"offline");
     const id = owner.targets.find(id => node(id).kind === step.value.target);
     if (!id) return reject(app,job,"missing-"+step.value.target);
-    forward(owner,id,job);
+    const target=step.value.target==="database"?groups.route(id,step.value.key,step.value.action==="get"):id;
+    forward(owner,target,job);
   }
 
   function settleRelay(job: Job, ok: boolean, worker: string, queue: string) {
@@ -335,6 +358,7 @@ export function createSimulation(challenge: Challenge, registry: Registry,
       return resume(job,job.request.key);
     }
     if(n.kind==="database" && job.call){
+      if(job.call.action!=="get")groups.publish(n,job.call.key,now);
       job.origin=n.store.get(job.call.key)?.origin;
       if(job.call.action!=="get" && (job.trace || n.store.size===1 || job.call.action==="delete"))
         targetsBySource.clear();
@@ -405,7 +429,7 @@ export function createSimulation(challenge: Challenge, registry: Registry,
     for (const n of nodes.values()) {
       if (!n.online) continue;
 
-      n.credit += n.config.capacity*(schedule?.rate?.(n.kind,now)??1);
+      n.credit += effectiveRate(n);
       const slots = Math.floor(n.credit/1000);
       n.credit %= 1000;
       n.serviceSlots += slots;
@@ -414,7 +438,7 @@ export function createSimulation(challenge: Challenge, registry: Registry,
           if(schedule?.once && n.sequences.has(profile)) break;
           const sequence=n.sequences.get(profile) ?? 0;
           n.sequences.set(profile,sequence+1);
-          const generateRequest=profile===0 ? challenge.generate : challenge.workloads![profile-1].generate;
+          const generateRequest=activeLoad?.generate??challenge.generate;
           const request=generateRequest(sequence,n.id,trafficKeys(n.id));
           if (!challenge.requestTypes.includes(request.type)) throw new Error("Unknown request type");
           arrivals++;
@@ -427,7 +451,14 @@ export function createSimulation(challenge: Challenge, registry: Registry,
         while(expired < n.queue.length && now-(n.queue[expired].enqueuedAt ?? now)>=options.queueTimeoutMs) expired++;
         if(expired) for(const job of n.queue.splice(0,expired)) reject(n,job,"timeout");
       }
-      const batch = n.queue.splice(0,slots);
+      const applied=n.kind==="database"?groups.apply(n,now+1,slots):0;
+      if(applied){
+        history?.delete(n.id);
+        n.metrics.started+=applied;
+        n.metrics.finished+=applied;
+        n.metrics.received+=applied;
+      }
+      const batch = n.queue.splice(0,slots-applied);
       n.metrics.started += batch.length;
       n.inFlight += batch.length;
       if (batch.length) {
@@ -447,6 +478,7 @@ export function createSimulation(challenge: Challenge, registry: Registry,
       while (n.kind !== "traffic" && n.queue.length > n.config.queueLimit) reject(n,n.queue.pop()!,"overflow");
       n.metrics.peakQueue = Math.max(n.metrics.peakQueue,n.queue.length);
     }
+    if(generate&&activeLoad?.factor)loadMs++;
     now++;
     if(challenge.available.includes("queue")) for(const n of nodes.values()) n.broker?.wake(now);
     for (const {target,job} of events.get(now) ?? []) complete(target,job);
@@ -469,14 +501,14 @@ export function createSimulation(challenge: Challenge, registry: Registry,
       const nextSlots = Math.floor((n.credit+n.config.capacity)/1000);
       const backlog = Math.max(0,n.queue.length-nextSlots)+(n.broker?.depth??0);
       const storage=n.storage && {...n.storage,bytes:usedBytes({...n,now}),kind:n.kind};
-      return [n.id,{...n.metrics,storage, online:n.online, backlog, queued:n.queue.length, inFlight:n.inFlight,
+      return [n.id,{...n.metrics,group:groups.status(n,now),storage, online:n.online, backlog, queued:n.queue.length, inFlight:n.inFlight,
         broker:n.broker?.snapshot(now),forcedDown:n.forcedDown,
         quota:n.quota && {allowed:n.quota.allowed,denied:n.quota.denied,last:n.quota.last},
-        capacity:n.config.capacity*(schedule?.rate?.(n.kind,now)??1),
+        capacity:effectiveRate(n),
         utilization: slots ? n.metrics.started/slots : 0}];
     }));
     return {
-      activity:activity.slice(),elapsedMs: now, arrivals, successes, failures, slowSuccesses, pending: arrivals-successes-failures,
+      activity:activity.slice(),loadMs,elapsedMs: now, arrivals, successes, failures, slowSuccesses, pending: arrivals-successes-failures,
       outageTarget,historyPoints:historyPoints.slice(),checks:checks?.snapshot(),
       retired:retired.map(({id,broker})=>({id,...broker.snapshot(now)})),
       reasons: Object.fromEntries(reasons), p95Ms, lastResult, paths: Object.fromEntries(paths),
@@ -485,11 +517,14 @@ export function createSimulation(challenge: Challenge, registry: Registry,
   }
   return {
     snapshot,
-    setWorkload(index:number) {
-      const next = index===0 ? challenge.generate : challenge.workloads?.[index-1]?.generate;
+    setWorkload(index:number,override?:NonNullable<Challenge["workloads"]>[number]) {
+      const load=index===0?undefined:override??challenge.workloads?.[index-1];
+      const next = index===0 ? challenge.generate : load?.generate;
       if(!next) throw new Error("Unknown workload");
       profile=index;
-      schedule=index===0?challenge.schedule:challenge.workloads![index-1].schedule;
+      activeLoad=load;
+      loadMs=0;
+      schedule=index===0?challenge.schedule:load?.schedule;
     },
     copies,
     trafficKeys,
@@ -532,7 +567,7 @@ export function createSimulation(challenge: Challenge, registry: Registry,
     advance(ms: number, generate = true) {
       if (!Number.isSafeInteger(ms) || ms<0) throw new Error("Expected whole milliseconds");
       const end=now+ms;
-      while(now<end && (generate || arrivals>successes+failures || challenge.available.includes("queue"))) tick(generate);
+      while(now<end && (generate || groups.changes.size>0 || arrivals>successes+failures || challenge.available.includes("queue"))) tick(generate);
       // Skip idle milliseconds when a learner fast-forwards to cache expiry.
       if(now<end) {
         for(const n of nodes.values()) if(n.online){
@@ -546,12 +581,13 @@ export function createSimulation(challenge: Challenge, registry: Registry,
     },
     edit(graph: Pick<Graph,"nodes"|"edges">) {
       // Validate the complete proposal before touching any live state.
-      const next = buildGraph({...graph, available:challenge.available},registry);
+      const next = buildGraph({...graph,databasePairs:challenge.databasePairs, available:challenge.available},registry);
       targetsBySource.clear();
       for (const [id,n] of nodes) {
         if (next.has(id) && next.get(id)!.kind !== n.kind)
           throw new Error("Use a fresh ID for a different component");
       }
+      groups.migrate(next,arrivals>successes+failures);
       for (const [id,n] of nodes) {
         if (next.has(id)) continue;
         this.setOnline(id,false);
@@ -582,6 +618,7 @@ export function createSimulation(challenge: Challenge, registry: Registry,
         const n = nodes.get(id) ?? fresh;
         n.healthy = target => node(target).online;
         n.outstanding = target => node(target).queue.length + node(target).inFlight;
+        n.pair=fresh.pair;
         n.targets = fresh.targets;
         n.inputs = fresh.inputs;
         n.config = fresh.config;
@@ -592,6 +629,8 @@ export function createSimulation(challenge: Challenge, registry: Registry,
         }
         nodes.set(id,n);
       }
+      groups.index();
+      history=undefined;
       return snapshot();
     },
     setOnline(id: string, online: boolean) {
@@ -615,16 +654,3 @@ export function createSimulation(challenge: Challenge, registry: Registry,
       if (n.kind === "cache") n.store.clear();
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

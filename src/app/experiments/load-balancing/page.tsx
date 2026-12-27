@@ -109,6 +109,6 @@ export default function LoadBalancing(){
       <p>Each core handles 250 requests/s. Each request uses one connection until it finishes, including time spent waiting. Slow down increases response time from 4 to 80 ms while keeping processing capacity fixed, like waiting on an external service.</p>
       <p>Health checks are instant. Failure drops work on that server. Queues hold 3,000 requests each and requests time out after 4 seconds waiting. Restart traffic starts a fresh run with your settings. Reset restores the starting setup.</p>
     </details>
-    <p><Link href="/experiments/scaling">← Vertical vs horizontal scaling</Link></p>
+    <p><Link href="/experiments/scaling">← Vertical vs horizontal scaling</Link> · <Link href="/experiments/caching">Next · Caching →</Link></p>
   </div>;
 }

@@ -1,6 +1,6 @@
 # SysForge · Layer A curriculum and delivery plan
 
-**Current handoff · 5 of 20 live.** Foundations is implemented. Level 2 starts with the existing Load Balancing experiment. **Caching (#6)** is the next planned build. See the [implementation guide](layer-a-build-guide.md) for design decisions, experiment briefs, tests and scope boundaries. No planned row authorizes implementation by itself.
+**Current handoff · 10 of 20 live.** Levels 1–3 are implemented. See the [implementation guide](layer-a-build-guide.md) for scope and tests. **Database indexing (#8)** opens Level 3. **Replication (#9)** is live. **Sharding (#10)** completes Level 3. Next is synchronous vs asynchronous processing (#11).
 
 The [roadmap data](../src/components/learning/layerA.ts) controls order, prerequisites and launch links. The [homepage map](../src/components/learning/ConceptMap.tsx) renders it. Use this document for teaching intent. Resolve any mismatch against the actual routes before changing either source. Older track lists, the six-level blueprint and the playground backlog are not the Layer A build queue.
 
@@ -28,8 +28,8 @@ Share work, avoid repeated lookups and protect busy services.
 | # | Concept | Builds on | Question to answer | Hands-on experiment | Status |
 |---|---|---|---|---|---|
 | 5 | Load balancing | 4 | Why is one server busy while others have room? | Switch routing strategies. Slow a server and watch where the next request goes. | [Live](/experiments/load-balancing) |
-| 6 | Caching | 2, 3 | Can a repeated read skip the database? | Warm a cache, change how long entries live and disconnect it. Watch database traffic and stale reads. | Planned |
-| 7 | Rate limiting & backpressure | 2, 3 | What should happen when requests arrive too fast? | Compare rejecting excess work, waiting in a queue and asking the sender to slow down. | Planned |
+| 6 | Caching | 2, 3 | Can a repeated read skip the database? | Warm a cache, change how long entries live and disconnect it. Watch database traffic and stale reads. | [Live](/experiments/caching) |
+| 7 | Rate limiting & backpressure | 2, 3 | What should happen when requests arrive too fast? | Compare rejecting excess work, waiting in a queue and asking the sender to slow down. | [Live](/experiments/backpressure) |
 
 ## 3. Data & storage
 
@@ -37,9 +37,9 @@ Speed up reads and distribute data without losing track of changes.
 
 | # | Concept | Builds on | Question to answer | Hands-on experiment | Status |
 |---|---|---|---|---|---|
-| 8 | Database indexing | 3 | Why does finding one record take longer as a table grows? | Compare a full scan with an index. Count records examined and the extra work on writes. | Planned |
-| 9 | Replication | 5, 8 | Why might two copies show different values? | Add a read replica, delay its updates and read immediately after writing. | Planned |
-| 10 | Sharding | 3, 8 | What if one database holds too much data? | Change the partition key and observe how a popular key overloads one shard. | Planned |
+| 8 | Database indexing | 3 | Why does finding one record take longer as a table grows? | Compare a full scan with an index. Count records examined and the extra work on writes. | [Live](/experiments/indexing) |
+| 9 | Replication | 5, 8 | Why might two copies show different values? | Add a read replica, delay its updates and read immediately after writing. | [Live](/experiments/replication) |
+| 10 | Sharding | 3, 8 | What if one database holds too much data? | Change the partition key and observe how a popular key overloads one shard. | [Live](/experiments/sharding) |
 
 ## 4. Distributed communication
 
@@ -67,7 +67,7 @@ Limit failures, recover service and plan for demand.
 
 ## Delivery order
 
-1. **Delivered.** The 20-entry roadmap and experiments 1–5 are live. Preserve /practice/path, existing progress, saved comparisons and bookmarks.
+1. **Delivered.** The 20-entry roadmap and experiments 1–6 are live. Preserve /practice/path, existing progress, saved comparisons and bookmarks.
 2. **Review before extending.** Use the [Bottlenecks walkthrough](layer-a-build-guide.md#bottlenecks-walkthrough) as a regression case. A browser walkthrough is not evidence of mastery by real beginners.
 3. **Reuse proven patterns.** Share controls, explanations, traces or progress only where two experiments demonstrate the same need. Avoid a prerequisite platform rewrite. Keep the engine independent of lessons.
 4. **Complete Levels 2–5.** Deliver 6–7, then 8–10, 11–15 and 16–20. At each level, run the beginner usability tasks with new learners. Record where they needed help, what they predicted and what they could explain afterward. Resolve misleading feedback before extending that interaction.

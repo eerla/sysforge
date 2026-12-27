@@ -12,7 +12,7 @@ function linkTraffic(i:number,source:string,keys:readonly string[],interval:numb
 }
 
 export const urlShortener: Challenge = {
-  id: "url-shortener",
+  id: "url-shortener",databasePairs:true,costs:true,
   name: "Design a URL shortener",
   description: "After warm-up, 95% of requests open links and 5% create them. Reads rotate through your links first.",
   difficulty: "beginner",
@@ -213,7 +213,3 @@ export const chatApp: Challenge = {
 };
 
 export const challenges = new Map([urlShortener, notificationIntake, notifications, rateLimiter, chatApp, newsFeed, fileStorage, apiGateway, searchAutocomplete].map(c => [c.id, c]));
-
-
-
-

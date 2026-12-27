@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {ReviewConcepts} from "./PracticeLinks";
 import {Primer} from "./Primer";
 import {useState} from "react";
 import {BookOpen,Lightbulb,Check,ArrowRight} from "lucide-react";
@@ -24,11 +25,13 @@ function Help({mission}:{mission:Mission}){
   </>;
 }
 
-export function LearningBar({firstJourney,earned,unavailable,course,guided,toggle,index,choose,progress,advice,requests,showRequests,locked,controls,compact,expandGuide}:{
+export function LearningBar({challengeMode,pause,firstJourney,earned,unavailable,course,guided,toggle,index,choose,progress,advice,requests,showRequests,locked,controls,compact,expandGuide}:{
+  pause?:()=>void;
   firstJourney?:boolean;
   expandGuide?:()=>void;
   compact?:boolean;
   controls:ExerciseControls;
+  challengeMode?:{active:boolean;title:string;enter:()=>void};
   earned:string[];unavailable:boolean;course:Course;guided:boolean;toggle:(b:boolean)=>void;index:number;choose:(i:number)=>void;
   locked?:boolean;progress:Progress;advice:string;requests:boolean;showRequests:()=>void
 }){
@@ -50,7 +53,8 @@ export function LearningBar({firstJourney,earned,unavailable,course,guided,toggl
     <div className={s.line}>
       <div className={s.mode}>
         <button aria-pressed={guided} onClick={()=>toggle(true)}>Guided Build</button>
-        <button aria-pressed={!guided} onClick={()=>toggle(false)}>Sandbox</button>
+        <button aria-pressed={!guided&&!challengeMode?.active} onClick={()=>toggle(false)}>Sandbox</button>
+        {challengeMode&&<button aria-pressed={challengeMode.active} onClick={challengeMode.enter}>Challenge</button>}
       </div>
       {guided?<><select disabled={locked} aria-label="Mission" value={index} onChange={e=>choose(+e.target.value)}>
         {missions.map((m,i)=><option key={m.id} value={i}>{completed.has(m.id)?"✓ ":""}{i+1}. {m.title}</option>)}
@@ -58,8 +62,9 @@ export function LearningBar({firstJourney,earned,unavailable,course,guided,toggl
       {!compact && <div className={s.track} aria-label="Mission progress">{missions.map((m,i)=>
         <button disabled={locked} key={m.id} title={m.title} aria-label={"Mission "+(i+1)+" · "+m.title} aria-current={i===index?"step":undefined} data-done={completed.has(m.id)} onClick={()=>choose(i)}>
           {completed.has(m.id)?<Check size={14}/>:i+1}
-        </button>)}</div>}</>:<small>All components and experiments · Switching modes keeps your live system.</small>}
-      <small>{completed.size}/{missions.length} {unavailable?"· storage unavailable":"completed"}</small>
+        </button>)}</div>}</>:challengeMode?.active?<small><b>{challengeMode.title}</b></small>:<small>All components and experiments · Switching modes keeps your live system.</small>}
+      {pause&&<ReviewConcepts id={course.id} mission={guided?mission.id:undefined} pause={pause}/>}
+      {!challengeMode?.active&&<small>{completed.size}/{missions.length} {unavailable?"· storage unavailable":"completed"}</small>}
       {opening && requests && <small role="status">{done?"First redirect complete (302). Inspect the database for your code.":progress.facts.created?"After creation (201), choose Open link for the same code.":"Keep the example destination and choose Create link."}</small>}
       {guided && expandGuide && <button onClick={expandGuide}>{done&&!reviewing?"✓ Mission complete":"Show mission"}<ArrowRight size={14}/></button>}
       {guided&&!compact&&<button aria-expanded={requests} onClick={showRequests}>{course.panelLabel?(requests?"Hide panel":course.panelLabel):requests?"Hide requests":"Requests"}</button>}

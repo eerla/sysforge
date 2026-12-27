@@ -4,11 +4,12 @@ import {useState,useSyncExternalStore} from "react";
 import {Calculator,GitCompareArrows,X} from "lucide-react";
 import type {Challenge} from "@/simulation/types";
 import {estimate,capacityOf,reachableApps,benchmark,cleanLayout,demandOf,type Layout} from "@/simulation/planning";
+import {budgetLabel,units} from "@/simulation/costs";
 import {components} from "@/simulation/components";
 import s from "./planning.module.css";
 
 const fmt=(n:number)=>n.toLocaleString("en-US",{maximumFractionDigits:2});
-type Props={layout:Layout;challenge:Challenge;profile:number;running:boolean;apply:(rate:number)=>void};
+type Props={budget?:number;layout:Layout;challenge:Challenge;profile:number;running:boolean;apply:(rate:number)=>void};
 
 function Estimate({layout,challenge,profile,apply,running}:Props){
   const apps=reachableApps(layout);
@@ -61,7 +62,7 @@ function describe(layout:Layout){
   }).join(" · ")+" | "+layout.edges.map(([a,b])=>a+" → "+b).join(", ");
 }
 type Report=ReturnType<typeof benchmark>;
-function Compare({layout,challenge,profile,running}:Props){
+function Compare({layout,challenge,profile,running,budget}:Props){
   const key="sysforge.baseline.v1."+challenge.id+"."+profile;
   const [base,set]=useState<Layout|undefined>(()=>{
     try{
@@ -103,6 +104,7 @@ function Compare({layout,challenge,profile,running}:Props){
     {results && results.tested!==signature && <p>Design changed. Compare again to update the results.</p>}
     {results && results.tested===signature && <div className={s.report}>
       <div><b>{results.a.duration/1000} simulated seconds per design</b>
+        {budget!==undefined&&challenge.costs&&<p>Budget {units(budget)} units · Baseline {budgetLabel(results.a.values["Cost (units)"]!,budget)} · Current {budgetLabel(results.b.values["Cost (units)"]!,budget)}</p>}
         <p>Change is current minus baseline. A dash means there were no observations.</p>
         <p>Throughput and p95 cover successful foreground requests. Queue acceptance and worker completion are counted separately. Pending work at cutoff is included in submissions.</p>
         {challenge.followups && <p>Each generator seeds once. The links discovered determine subsequent demand.</p>}
@@ -112,8 +114,9 @@ function Compare({layout,challenge,profile,running}:Props){
       <div className={s.scroll}><table><thead><tr><th>Metric</th><th>Baseline</th><th>Current</th><th>Change</th></tr></thead>
         <tbody>{Object.entries(results.a.values).map(([label,a])=>{
           const b=results.b.values[label];
-          return <tr key={label}><th>{label}</th><td>{a===null?"—":fmt(a)}</td><td>{b===null?"—":fmt(b)}</td>
-            <td>{a===null||b===null?"—":(b>a?"+":"")+fmt(b-a)}</td></tr>;
+          const format=label==="Cost (units)"?units:fmt;
+          return <tr key={label}><th>{label}</th><td>{a===null?"—":format(a)}</td><td>{b===null?"—":format(b)}</td>
+            <td>{a===null||b===null?"—":(b>a?"+":"")+format(b-a)}</td></tr>;
         })}</tbody></table></div>
     </div>}
   </>;

@@ -1,0 +1,114 @@
+# SysForge product guide
+
+SysForge is a browser-based simulator. Use it to answer a question about a design, change one thing, then test whether the observed result matches your prediction. The examples use synthetic traffic and illustrative costs. No cloud account, real notification delivery or external crawling is involved.
+
+[Release scope](README.md) · [All routes](navigation.md) · [Learn](#learn) · [Build](#build) · [Challenge](#challenge) · [Saving and returning](#saving-and-returning)
+
+## First working system
+
+1. Open [Labs](http://localhost:3000/practice) and choose **Start · Wire a service** in URL Shortener. In a returning session, choose the mission under **Missions**. Save an existing design before replacing it.
+2. On the blank canvas add Traffic generator, Application server and Database. Drag each green output to the next blue input, or select the source and use **Connect to**.
+3. In **Create and open**, use **Requests** to create a link for `https://example.com/summer`. Look for 201, inspect the database record, then open the code and follow the 302 redirect.
+4. In **Find the limit**, predict the bottleneck, set the generator to 1,200/s, Apply and Run. Compare incoming work and capacity. When the run pauses, select the growing queue. Change one capacity, run again and verify that the queue drains.
+5. Try **Sandbox** for free edits or **Challenge** for a fixed test. A passing architecture is only one possible solution. Explain what you gained and what it cost.
+
+## Learn
+
+Use [Roadmap](http://localhost:3000/) to explore individual mechanisms. Each live page focuses on one decision. **Apply in a lab** opens relevant practice where available. **Review concepts** inside a lab pauses the live run and opens the related experiment without leaving the workspace.
+
+| Experiment | Try this | Look for |
+| --- | --- | --- |
+| [Networking and request lifecycle](http://localhost:3000/experiments/networking) | Follow /summer, interrupt a step, then try a repeat visit | Which of DNS lookup, connection, encryption or HTTP failed, and what work can be reused |
+| [Requests, latency and throughput](http://localhost:3000/experiments/throughput) | Increase requests per second | Completed work per second can flatten while the wait grows |
+| [Bottlenecks and capacity](http://localhost:3000/experiments/bottlenecks) | Upgrade the app while the database is saturated | The growing queue identifies the limiting stage |
+| [Vertical vs horizontal scaling](http://localhost:3000/experiments/scaling) | Save a larger server and a multi-server design, then try the same failure | Surviving capacity, performance and illustrative monthly cost |
+| [Load balancing](http://localhost:3000/experiments/load-balancing) | Compare round robin, least connections and weighted routing with uneven servers | Equal request counts can still produce unequal waits |
+| [Caching](http://localhost:3000/experiments/caching) | Open twice, change the destination and expire the old copy | Hits skip a lookup. A cached value can be stale until expiry or invalidation |
+| [Rate limiting and backpressure](http://localhost:3000/experiments/backpressure) | Replay a burst under each policy | Distinguish rejected work, queued requests, completed replies and work held by the sender |
+| [Database indexing](http://localhost:3000/experiments/indexing) | Find a late or missing key with and without an index, then insert | Lookup comparisons saved and extra index maintenance |
+| [Replication](http://localhost:3000/experiments/replication) | Update the primary and read a delayed copy | Additional read capacity and temporary disagreement |
+| [Sharding](http://localhost:3000/experiments/sharding) | Change the partition key, then send most reads to one link | Balanced records can still produce a hot shard |
+
+The remaining ten roadmap entries describe future standalone experiments. A mechanism can already appear inside a lab. For example Notifications has workers even though the standalone queues experiment is planned.
+
+## Build
+
+**Guided Build** shows a mission, its goal, short concept explanations and hints. Selected missions ask for a prediction before Run becomes available. Observe the first result, diagnose on the canvas or use the alternative answer, repair the design, then meet the recovery condition. Opening a mission or guessing correctly does not prove recovery.
+
+**Sandbox** exposes the lab's available components, workload and experiment controls. It is the place to create failures and explore alternative designs. Some labs have several scenarios with different components. Read the scenario note before switching because it can reset live work.
+
+### Canvas and inspector
+
+- Drag or tap a component to add an instance. The information button opens its component guide. Each instance has its own settings and metrics.
+- Select a node to configure it and press **Apply**. Capacity is work per second, delay is simulated service time, and the queue limit bounds waiting. In Challenge, less common settings are under **Advanced settings**. The URL database also has **Replication and sharding**.
+- Select a source and use **Connect to**. To replace a single destination, remove the old wire with **×** first. A rejected connection leaves the old one in place. Multiple application servers can be reached through a load balancer.
+- **Run** generates traffic. Pause to inspect it. **Take offline** and **Bring online** affect the running simulation where available. **Reset run** keeps the layout and restarts the model. **Starter**, **Blank** and **Load** replace the run. Save before experimenting with a replacement.
+- The bottom controls open the task-specific console, **Metrics**, **Compare** and **Estimate** where available. Collapse the drawer to see more canvas. In Sandbox look for **Experiments** and, in URL Shortener, **Resilience**.
+
+### Component reference
+
+| Component | Main decision | Evidence |
+| --- | --- | --- |
+| Traffic generator | Choose demand or use a preset | Offered requests per second and workload pattern |
+| Load balancer | Connect app instances | Traffic distribution and healthy paths |
+| Application server | Increase capacity or add another app | Waiting, throughput and downstream demand |
+| Cache | Tune entries and time to live (TTL) | Hits, misses, evictions and remaining lifetime |
+| Database | Store records, share reads, partition or track claims | Contents, queues and, for paired stores, role and copy lag |
+| Object storage | Separate large bodies from references | Bytes used, transfer time and failed reads |
+| Rate limiter | Configure client allowance, window or burst | Allowed, intentional 429s and busiest rolling second |
+| Message queue | Set buffer, attempt limit and retry delay | Ready, leased, retrying and dead-letter jobs |
+| Worker | Change service capacity or add consumers | Effective rate, in-flight work and finished jobs |
+| Scheduler | Space starts for each host | Starts too close together and completion time |
+
+### Five beginner labs
+
+**[URL Shortener](http://localhost:3000/playground/url-shortener?mission=wire) · 9 missions.** Wire a service, create and open, find the limit, reuse a read, change venue, share traffic, lose a server, share database reads and divide the links.
+
+- Requests lets you create, open, update and delete simulated short links. Step forward or backward through a recorded path. Replay shows storage at that step. It does not execute the operation again. Failed requests return to the client with a status and explanation.
+- New databases start empty. Starter includes sample data. **My links** is a history of generated codes. Inspect a database or cache for actual contents. The short domain is simulated.
+- Updates default to a database write followed by invalidating cached copies. Compare database only, refreshing connected caches or waiting for expiry. Invalidation leaves the database intact. Deleting the short URL removes the mapping.
+- Start with default traffic, mixed writes or one-use tickets. Custom traffic controls demand, read share, steady load, recurring spikes or growth. A selected hot link receives 80% of reads when multiple keys are available. Empty stores begin with writes.
+- A read replica copies the primary with configurable delay. Alternate reads or choose primary-only reads. Advance the copy clock to compare answers. Two writable shards assign each code to one owner. Both databases need the same app connections. Drain pending work before reorganizing stores.
+- **Resilience** tests a selected server outage, cache restart or database slowdown during seconds 10–15 of a 30-second run. It copies the selected workload, configuration and learner or sample records into an isolated test with cold caches. Compare baseline, incident and recovery.
+
+**[Pastebin](http://localhost:3000/playground/pastebin?mission=Save) · 3 missions.** Storage budgets, metadata and objects, shared deadlines. Use **Paste editor** to compare a 100 B note with a 50 MiB dump. A 16 MiB database cannot hold the dump. After separating stores, the index keeps the object key and size, while files holds the body. A 507 indicates insufficient space. A 503 may indicate a missing storage path. Check both stores and verify cache expiry. Sizes are modeled without allocating the full payload.
+
+**[Rate Limiter](http://localhost:3000/playground/rate-limiter?mission=Fixed) · 4 missions.** Clock boundaries, token refill, sliding windows and atomic counters. In **Decisions**, compare allowance over time. A 429 is intentional. Two independent counters can each admit a full allowance. In the guided shared-counter task the target is 30 admitted, 30 limited, peak 10/s. Challenge uses a different target.
+
+**[Notification System](http://localhost:3000/playground/notifications?mission=Intake) · 5 missions.** Acceptance, queue lifecycle, buffering, consumer capacity, retries and idempotency. Start with inbox intake, then use **Messages** to compare publishing and actual delivery. Waiting jobs exclude some work already claimed by a worker. Unfinished includes work in progress. Check the recipient inbox, retry attempts and dead letters. Consumer capacity uses 25% worker speed. The Challenge uses 50%.
+
+**[Web Crawler](http://localhost:3000/playground/web-crawler?mission=Discover) · 4 missions.** Link discovery, host scheduling, deduplication and retry ownership. Use **Crawl monitor** to select a URL and trace repeated visits. A shared seen store prevents duplicate scheduling. A claim does not prove a successful download. The queue controls whether a failed fetch gets another try. Sites are simulated.
+
+### Comparing and sizing
+
+**Metrics.** Compare offered and completed work over the same interval. Throughput describes completions per second. Latency describes elapsed time per request. p95 is the time within which 95% of measured successful requests finished. Always inspect pending and failed work too. A queue or crawler acknowledgement can precede completion of the actual job.
+
+**Compare.** Pause, save a baseline, change one component and choose Compare designs. Both runs use baseline generator rates and fresh stores. Scheduled scenarios use their test window. Other comparisons run for five simulated seconds. Inspect completed work, backlog, failures and cost when shown. The comparison leaves the live run alone.
+
+**Estimate.** Predict app count, check the calculation and change one assumption. For URL Shortener, multiply daily creations by one plus opens per link, divide by 86,400 and multiply by the peak factor. Divide by per-server capacity times target utilization as a fraction, then round up. This estimates the app tier. Applying a supported peak changes total traffic, while the workload retains its mix.
+
+**Cost.** In URL Shortener, open Cost to inspect the breakdown or set an optional budget. It applies to comparisons and new resilience tests. A generator is free. Each other provisioned node costs at least one unit, scaling proportionally above its default capacity. Idle and offline nodes still count. These practice units exclude storage size and runtime. Pastebin storage credits and the scaling experiment's monthly estimates are separate models.
+
+## Challenge
+
+Open a Challenge on [Labs](http://localhost:3000/practice) or select the third mode in a beginner playground. Use one traffic generator. **Test my design** runs an isolated, fixed workload against the applied design with fresh data and online nodes. Watch the active paths, then inspect the reported component. Change one thing and **Retest design**. **Test details** contains goals, a hint after failure and the previous attempt when available. The fixed budget applies even if the Sandbox budget differs.
+
+| Direct entry | Workload and pass conditions | Budget |
+| --- | --- | --- |
+| [URL Shortener](http://localhost:3000/playground/url-shortener?mode=sandbox&challenge=viral) | 40,000 requests in 30 s. 500 → 3,000 → 500/s, 95% reads. At least 99.9% successful, p95 ≤ 200 ms | 5 |
+| [Pastebin](http://localhost:3000/playground/pastebin?mode=sandbox&challenge=popular) | 3,700 opens with a four-second 800/s spike and one second to drain. At least 99% successful, p95 ≤ 150 ms | 4 |
+| [Rate Limiter](http://localhost:3000/playground/rate-limiter?mode=sandbox&challenge=protect) | Two active servers, one shared rolling counter. Allow 24 of 60, limit 36, peak ≤ 8/s, no errors or pending requests | 5 |
+| [Notifications](http://localhost:3000/playground/notifications?mode=sandbox&challenge=sale) | Deliver 21,000 messages by 14 s, including a 10,000/s burst with half-speed workers. No lost or unfinished messages | 12 |
+| [Web Crawler](http://localhost:3000/playground/web-crawler?mode=sandbox&challenge=crawl) | Six pages in 6 s, ≥ 500 ms between starts per host. Skip duplicates, recover the timeout and leave no failed or unfinished jobs | 6 |
+
+## Saving and returning
+
+| Item | What survives |
+| --- | --- |
+| Earned missions | Browser-local progress. Continue opens the first unfinished mission. A lab may show a different Resume destination |
+| Draft | Applied wiring, positions and settings. Resume a draft from Labs. URL Shortener shares its canvas across modes. The other four beginner challenges have separate layouts. Scenario changes may reset live data |
+| Manual Save | A separate layout copy for that workspace. Load starts fresh. It does not recreate live traffic or stored messages |
+| Comparison baseline | Stored for its workload. A test report is separate from a saved layout |
+| Runtime state | Expect live links, paste bodies, queues, replay position and challenge results to reset on reload. Do not use the playground as durable storage |
+
+Use the same browser profile, host and port to return. Private browsing, cleared site data or blocked local storage can remove or prevent saved work. Use example data only. The old six-level progress page groups mission records and primers differently from the Labs counts.

@@ -1,3 +1,5 @@
+import {budgetStatus,provisionedUnits} from "./costs.ts";
+export {provisionedUnits} from "./costs.ts";
 import type { Challenge, Instance, Registry } from "./types";
 import type { createSimulation } from "./engine";
 
@@ -26,16 +28,8 @@ export function trialNodes(nodes:Instance[],live:Engine):Instance[] {
   });
 }
 
-export function provisionedUnits(nodes:Instance[],registry:Registry){
-  return nodes.reduce((sum,n)=>{
-    if(n.type==="traffic") return sum;
-    const base=registry[n.type].defaults.capacity;
-    return sum+Math.max(1,(n.config?.capacity??base)/base);
-  },0);
-}
-
 export function startIncident(create:typeof createSimulation,challenge:Challenge,registry:Registry,
-  profile:number,target:string){
+  profile:number,target:string,limit?:number){
   const instance=challenge.nodes.find(n=>n.id===target);
   if(!instance || !Object.hasOwn(incidents,instance.type)) throw Error("Choose an incident target.");
   const kind=instance.type as Incident;
@@ -48,6 +42,8 @@ export function startIncident(create:typeof createSimulation,challenge:Challenge
   const goals=challenge.goals;
   if(goals.durationMs!==30000) throw Error("This incident schedule requires a 30-second target.");
   const cost=provisionedUnits(challenge.nodes,registry);
+  const budget=budgetStatus(cost,limit);
+  const workload=challenge.workloads?.[profile-1]?.name??"Default load";
   function toggle(active:boolean){
     if(kind!=="database") engine.setOnline(target,!active);
     else engine.edit({edges:challenge.edges,nodes:challenge.nodes.map(n=>
@@ -66,8 +62,9 @@ export function startIncident(create:typeof createSimulation,challenge:Challenge
     const fraction=current.arrivals?current.successes/current.arrivals:0;
     const done=current.elapsedMs===goals.durationMs;
     const exercised=samples.some(s=>s.second<=10 && s.received>0);
-    const met=done && exercised && fraction>=goals.successFraction && current.p95Ms!==null && current.p95Ms<=goals.p95Ms;
-    return {samples:[...samples],current,done,exercised,met,fraction,kind,target,cost,capacity,reduced,profile,goals};
+    const performanceMet=done && exercised && fraction>=goals.successFraction && current.p95Ms!==null && current.p95Ms<=goals.p95Ms;
+    const met=performanceMet&&(budget?.within??true);
+    return {samples:[...samples],current,done,exercised,met,performanceMet,budget,workload,fraction,kind,target,cost,capacity,reduced,profile,goals};
   }
   return step;
 }

@@ -14,6 +14,7 @@ export type Settings = {
   gapMs?:number;
 };
 export type Instance = {
+  pair?:import("./databaseGroups").Pair;
   id: string;
   type: Kind;
   config?: Partial<Settings>;
@@ -35,6 +36,8 @@ type Generate = (sequence:number,source:string,keys:readonly string[])=>Request;
 export type Result = { ok: true; value?: string } | { ok: false; reason: string };
 export type Workflow = Generator<Call, Result, string | undefined>;
 export interface Challenge {
+  databasePairs?:boolean;
+  costs?:boolean;
   id: string;
   name: string;
   description: string;
@@ -44,7 +47,7 @@ export interface Challenge {
   edges: [string,string][];
   requestTypes: string[];
   schedule?:Schedule;
-  workloads?: {name:string; description:string; generate:Generate;schedule?:Schedule}[];
+  workloads?: {name:string; description:string; generate:Generate;factor?:(elapsedMs:number)=>number;schedule?:Schedule}[];
   storage?:Partial<Record<Kind,StorageModel>>;
   followups?:(request:Request)=>Request[];
   generate: Generate;
@@ -95,6 +98,3 @@ export type Component = {
   process: (context: Context) => Decision;
 };
 export type Registry = Record<Kind,Component>;
-
-
-

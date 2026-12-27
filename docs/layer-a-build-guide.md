@@ -1,6 +1,6 @@
 # Layer A · Experiment design and implementation guide
 
-Read [the roadmap](layer-a-curriculum.md) and the repository [instructions](../AGENTS.md) first. This is a handoff for **one requested experiment at a time**. Sections 6–20 are proposed designs and deterministic test fixtures, not shipped behavior or production benchmarks. Follow later user decisions and update the affected brief when they change.
+Read [the roadmap](layer-a-curriculum.md) and the repository [instructions](../AGENTS.md) first. This is a handoff for **one requested experiment at a time**. Sections 11–20 are proposed designs and deterministic test fixtures, not shipped behavior or production benchmarks. Follow later user decisions and update the affected brief when they change.
 
 ## Product boundary
 
@@ -50,9 +50,11 @@ Browser review of #3, with no hint panels opened. This is an AI walkthrough, not
 
 **Review notes, no UI changes requested.** The current explanation names the limiting stage immediately. A learner can follow it without diagnosing independently. Consider showing “Which line is growing?” before revealing the cause, and label “Started / capacity” as “Started this second / maximum”. Try the 1,200/s case as a prediction with real beginners. The lower capacity sets the sustained limit here because each request visits both stages once. That shortcut breaks as soon as a cache skips a stage.
 
-## 6 · Caching — next proposed slice
+## 6 · Caching — live
 
-Proposed slug `caching`. Build this alone when requested. **Question:** If everyone opens the same link, why ask the database every time?
+**Replay reference.** See `src/components/simulator/RequestReplay.tsx` and `cacheFrames` in `src/simulation/caching.ts`. Send each operation once. Give the replay hook an ordered list of stops with node ID, caption, optional error flag and the recorded state for that instant. Render from the current stop while replaying. Use stable edges and matching data-node attributes on cards. Keep narration and HTTP presentation in the lesson. In this lesson cache unavailability maps to a simulated 503. Reset or finish before changing the live graph. The copy clock runs on demand, separate from playback speed. Test backward stepping over a write, failure returns and unchanged engine counters after replay.
+
+Live at `/experiments/caching`. The app fails on an offline cache until the learner bypasses or restores it. Traffic comparison runs separately. See #7 for the next live experiment. **Question:** If everyone opens the same link, why ask the database every time?
 
 - Start with the same /summer → example.com/beach mapping. Show browser → app, with cache and database as separate destinations of the app. Explain a cache as a fast temporary copy. Use a single “Open /summer” action. Show the returned destination, whether the database was asked and elapsed time. Keep the real database visible on a cache hit.
 - **Baseline and repeat.** Start with cache bypassed. Enable an empty cache and open twice. Animate the actual lookup, miss, database read and fill, then a hit skipping the database. A cold lookup can take longer. A miss is normal. Keep route steps inspectable with motion disabled.
@@ -63,21 +65,23 @@ Proposed slug `caching`. Build this alone when requested. **Question:** If every
 - **Tests before publishing.** Bypass reads the database. Cold then warm produces one miss, one hit and one database lookup across the pair. Database-only update yields an old hit before expiry. Invalidation preserves the database. Expiry or invalidation makes the next read fetch the new value. Assert offline behavior, recovery, identical reset and no load counters leaking into manual results. A beginner should predict which copy answers the next click and the price of keeping it longer.
 - **Out of scope.** Multiple caches, eviction policy comparison, stampede prevention, replica lag, extra infrastructure editors. Keep those in existing labs or later proposals.
 
-## 7–20 · Proposed experiment briefs
+## 7–20 · Traffic management and future experiments
 
-Each row is a single future slice. The numbers define reproducible teaching examples. Calculate results from the model. Where a proposed feature is missing, test a small adapter before expanding shared infrastructure. Use the [roadmap](layer-a-curriculum.md) for prerequisites.
+Concepts 7–10 are live. Synchronous vs asynchronous processing (#11) is next. Each later row is a single future slice. The numbers define reproducible teaching examples. Calculate results from the model. Where a proposed feature is missing, test a small adapter before expanding shared infrastructure. Use the [roadmap](layer-a-curriculum.md) for prerequisites.
 
 ### Traffic management
 
-**7 · Rate limiting & backpressure** (`backpressure`). Keep /summer. Offer 1,500/s for 4 s to a service starting 1,000/s, then stop and drain. Toggle immediate rejection, a 2,000-place line, or a cooperative sender that holds excess work upstream. Show submitted, deferred, waiting, rejected and completed separately. Compare the same 6,000 intended clicks after drain. A queue absorbs a finite burst but sustained excess fills it. Reuse limiter, `quota.ts` and engine queues. Model sender response explicitly. Do not call dropped traffic backpressure or teach every limiter algorithm here.
+**7 · Rate limiting & backpressure** (`backpressure`). Live at /experiments/backpressure. Keep /summer warm. The default sends 5,000 intended clicks/s for four seconds to an app starting 2,000/s. Change demand, capacity and bounded queue size independently. Preserve both original presets. Compare runs with the same traffic and app capacity. Record counts at second four and the final outcome after drain. Accept all reserves room for this burst. A shared token bucket refuses excess clicks with 429. A full service queue returns 503. A cooperating sender uses millisecond credits and holds work locally. Test finite storage (2,000 waiting places) and ignored signals separately.
+
+Use `src/simulation/backpressure.ts` with the engine’s optional onFinish observer. Match successful requests to original click times, including time before submission. Show lost-before-submission separately from service rejection. Average only successful visits. Measure completion at the final recorded outcome, not the tick boundary. Replay uses recorded visitor IDs and timestamps with a simplified warm-cache path. Moving dots illustrate traffic, not individual counts. Regression cases: default Accept all and cooperative backpressure both average 3,005 ms. Rate limiting admits 8,000 at 5 ms. At 2,500/s with capacity 2,000/s, a 2,000-place buffer fits the spike exactly. Halving it rejects 1,000. Keep algorithm comparisons in the application lab.
 
 ### Data and storage
 
 | # and proposed slug | Starting state and action | Model and acceptance test | Stop before |
 |---|---|---|---|
-| 8 · `indexing` | Look up the last of 100 then 10,000 ordered links. Toggle a sorted index. Insert a new link. | Use a deterministic scan and binary search over index keys. Count actual comparisons and index maintenance separately. Same result for present and absent keys, fewer comparisons for the large last-key lookup, extra write work. | Inventing disk latency or claiming binary search models a production database engine. |
-| 9 · `replication` | Start with primary and one copy of /summer. Update the primary, read either copy and step through 0 or 3 s propagation delay. Switch between primary-only and split reads. | Track versioned writes with simulated apply times and per-node reads. The delayed replica returns the prior value until applied. Both agree after catch-up. Writes still go to the primary. | Elections or quorum protocols. |
-| 10 · `sharding` | Route 100 distinct links across two stores. Compare owner ID and short code as keys. Give one owner 80 links, then make one link account for 80% of reads. | Use deterministic routing and the same requests per run. Show stored keys, requests and queues per shard. Totals reconcile. A better key can distribute one owner's links, but one hot link still maps to one shard. | Automatic rebalancing, live resharding or replicas. |
+| 8 · [Indexing](/experiments/indexing) · live | Look up /summer in the last row of 12, 100 or 10,000 links. Compare /bay at the start and /missing. Toggle a sorted index. Insert a new link. | Use a deterministic scan and binary search over index keys. Count actual comparisons and index maintenance separately. Same result for present and absent keys, fewer comparisons for the large last-key lookup, extra write work. | Inventing disk latency or claiming binary search models a production database engine. |
+| 9 · [Replication](/experiments/replication) · live | Start with /summer on the primary. Add a replica and compare one-second read bursts independently of the manual clock. Update the primary, read either copy and step through 0 or 3 s propagation delay. Open /summer twice under alternating and primary-only routing. Compare confirming immediately after the primary writes with waiting for both copies. | Track versioned writes with simulated apply times and per-node reads. The delayed replica returns the prior value until applied. Both agree after catch-up. Writes still go to the primary. The wait adds the simulated copy delay to the measured primary request. Replay never advances routing or the copy clock. Show traffic utilization per node and compare backlog against the same primary-only burst. | Elections or quorum protocols. |
+| 10 · [Sharding](/experiments/sharding) · live | Route 100 distinct links across two stores. Compare owner ID and short code as keys. Give one owner 80 links, then make one link account for 80% of reads. | Compare one store with two writable shards. Use deterministic routing and the same 1,600 requests per run, paced evenly per store. Manual edits persist across layout snapshots. Show stored keys, requests and queues per shard. Totals reconcile. A better key can distribute one owner's links, but one hot link still maps to one shard. | Automatic rebalancing, live resharding or replicas. |
 
 ### Distributed communication
 

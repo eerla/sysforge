@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createSimulation } from "./engine.ts";
 import { components } from "./components.ts";
-import { challenges } from "./challenges.ts";
+import { challenges, distributedLimiter } from "./challenges.ts";
 
 const links = challenges.get("url-shortener");
 test("each registered component explains every configurable field",()=>{
@@ -159,6 +159,20 @@ test("failures interrupt in-flight work and cache restarts cold",()=>{
   const s=sim.advance(50,false);
   assert.equal(s.reasons["db/offline"],1);
   conserved(s);
+});
+
+test("conflicting wires identify the current route and leave it available for replacement",()=>{
+  const sim=run(distributedLimiter);
+  const {nodes,edges}=distributedLimiter;
+  assert.throws(()=>sim.edit({nodes,edges:[...edges,["west","counterA"]]}),
+    /west already uses counterB\. Disconnect west → counterB before connecting to counterA/);
+  assert.throws(()=>sim.edit({nodes,edges:[...edges,["clients","east"]]}),
+    /Disconnect clients → router before connecting to east/);
+  assert.throws(()=>sim.edit({nodes,edges:[...edges,["west","counterB"]]}),
+    /west is already connected to counterB/);
+  sim.setWorkload(3);
+  assert.equal(sim.advance(6500).checks.routes.length,2);
+  sim.edit({nodes,edges:edges.map(([a,b])=>[a,a==="west"?"counterA":b])});
 });
 
 test("invalid edges are rejected, disconnected graphs report failures",()=>{

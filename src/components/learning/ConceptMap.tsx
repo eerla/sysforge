@@ -4,6 +4,7 @@ import Link from "next/link";
 import {useEffect,useState} from "react";
 import {ArrowRight,ChevronDown,Database,Globe,MessagesSquare,Network,ShieldCheck} from "lucide-react";
 import {concepts,type Topic} from "./layerA";
+import {ApplyConcept} from "./PracticeLinks";
 import {Primer} from "./Primer";
 import {useHistory} from "./history";
 import s from "./conceptMap.module.css";
@@ -69,6 +70,7 @@ export function ConceptMap(){
             <h3>{t.question}</h3><p>{t.experiment}</p>
             {t.requires.length>0?<div className={s.requires}>Builds on {t.requires.map(n=><button key={n} onClick={()=>pick(n)}> {topics[n-1].title}</button>)}</div>:<p>No prior knowledge needed.</p>}
             <Launch topic={t} next={()=>pick(t.id+1)}/>
+            <ApplyConcept topic={t.id} compact/>
           </div>}
         </li>)}</ol>
         {index<4&&<button className={s.next} onClick={()=>pick(concepts[index+1].topics[0].id)}>Next · {concepts[index+1].title} <ArrowRight size={15}/></button>}

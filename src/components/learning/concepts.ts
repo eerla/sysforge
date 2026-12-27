@@ -1,4 +1,6 @@
 export const concepts={
+  replica:{title:"Read replicas",idea:"A replica holds a second copy. The primary accepts changes and sends them to the replica later.",example:"During that delay, two opens can return different destinations.",tryIt:"Change the destination, open twice, then advance the copy."},
+  shard:{title:"Shard keys",idea:"Each shard owns different records. The app uses the short code to choose one database for reads and writes.",example:"The character codes in bay add to an even number. The sum for summer is odd.",tryIt:"Create bay and summer, then inspect both databases."},
   lessonIntake:{"title":"Acceptance","idea":"A service can acknowledge a message before a recipient sees it.","example":"An order confirmation is saved while email delivery is still pending.","tryIt":"Who accepted the message?"},
   lessonDelivery:{"title":"Queue lifecycle","idea":"A queue holds work until a worker takes responsibility for it. A leased message is being processed.","example":"An offline sender leaves accepted orders waiting.","tryIt":"Compare acceptance with receipt."},
   lessonBurst:{"title":"Buffering","idea":"A buffer buys time. It cannot fix a permanent shortage of processing capacity.","example":"If 10,000 arrive and 2,000 finish, roughly 8,000 still need space.","tryIt":"When does the queue peak?"},
@@ -107,4 +109,3 @@ export const concepts={
   },
 };
 export type ConceptId=keyof typeof concepts;
-

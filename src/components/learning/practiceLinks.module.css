@@ -1,0 +1,15 @@
+.inline,.box{display:grid;gap:6px;color:#c3cee2;font-size:13px;text-align:left}
+.inline{margin-top:12px}
+.box{width:min(900px,94%);margin:0 auto 30px;padding:14px 18px;background:#141d30;border:1px solid #354360;border-radius:12px}
+.inline b,.box b{color:#84e9cf;margin-right:5px}
+.inline a:hover,.box a:hover{text-decoration:underline}
+.dialog{margin:auto;width:min(1150px,97vw);max-width:97vw;height:95dvh;max-height:95dvh;border-radius:14px;border:1px solid #435374;background:#0c1220;color:#eff5ff}
+.dialog[open]{display:flex;flex-direction:column}
+.dialog::backdrop{background:#030711cc}
+.header{padding:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #354360}
+.header small{flex:1 1 240px;color:#c3cee2}
+.dialog iframe{width:100%;flex:1;border:0;min-height:0}
+@media(max-width:600px){.header small{display:none}}
+body:has(.review)>header,body:has(.review)>footer,
+body:has(.review) a[href^="/experiments/"],body:has(.review) a[href^="/#concept-"],
+body:has(.review) a[href^="/#concept-"]+small{display:none}

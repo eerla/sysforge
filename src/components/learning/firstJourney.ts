@@ -30,6 +30,8 @@ export const practiceByTopic:Record<string,[string,string[]][]>={
   "3A":[["notifications",["Intake","Delivery","Burst","Consumers"]]],
   "3B":[["notifications",["Recovery"]]],
   "3C":[["web-crawler",["Discover","Pace","Cycle","Retry"]]],
+  "4A":[["url-shortener",["replica"]]],
+  "4B":[["url-shortener",["shard"]]],
   "4C":[["chat-application",["simple","offline","outage","idempotent"]]],
   "4D":[["news-feed",["assemble","fanout","cache","celebrity"]]]
 };

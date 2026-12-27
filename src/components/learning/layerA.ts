@@ -8,13 +8,13 @@ export const concepts:{title:string;goal:string;topics:Topic[]}[]=[
   ]},
   {title:"Traffic management & performance",goal:"Share work, avoid repeated lookups and protect busy services.",topics:[
     {"id":5,"title":"Load balancing","question":"Why is one server busy while others have room?","experiment":"Switch routing strategies. Slow a server and watch where the next request goes.","requires":[4],"action":"load-balancing"},
-    {"id":6,"title":"Caching","question":"Can a repeated read skip the database?","experiment":"Warm a cache, change how long entries live and disconnect it. Watch database traffic and stale reads.","requires":[2,3]},
-    {"id":7,"title":"Rate limiting & backpressure","question":"What should happen when requests arrive too fast?","experiment":"Compare rejecting excess work, waiting in a queue and asking the sender to slow down.","requires":[2,3]},
+    {"id":6,"title":"Caching","question":"Can a repeated read skip the database?","experiment":"Warm a cache, change how long entries live and disconnect it. Watch database traffic and stale reads.","requires":[2,3],"action":"caching"},
+    {"id":7,"title":"Rate limiting & backpressure","question":"What should happen when requests arrive too fast?","experiment":"Compare rejecting excess work, waiting in a queue and asking the sender to slow down.","requires":[2,3],"action":"backpressure"},
   ]},
   {title:"Data & storage",goal:"Speed up reads and distribute data without losing track of changes.",topics:[
-    {"id":8,"title":"Database indexing","question":"Why does finding one record take longer as a table grows?","experiment":"Compare a full scan with an index. Count records examined and the extra work on writes.","requires":[3]},
-    {"id":9,"title":"Replication","question":"Why might two copies show different values?","experiment":"Add a read replica, delay its updates and read immediately after writing.","requires":[5,8]},
-    {"id":10,"title":"Sharding","question":"What if one database holds too much data?","experiment":"Change the partition key and observe how a popular key overloads one shard.","requires":[3,8]},
+    {"id":8,"title":"Database indexing","question":"Why does finding one record take longer as a table grows?","experiment":"Compare a full scan with an index. Count records examined and the extra work on writes.","requires":[3],"action":"indexing"},
+    {"id":9,"title":"Replication","question":"Why might two copies show different values?","experiment":"Add a read replica, delay its updates and read immediately after writing.","requires":[5,8],"action":"replication"},
+    {"id":10,"title":"Sharding","question":"What if one database holds too much data?","experiment":"Change the partition key and observe how a popular key overloads one shard.","requires":[3,8],"action":"sharding"},
   ]},
   {title:"Distributed communication",goal:"Trace work across services and keep updates correct.",topics:[
     {"id":11,"title":"Synchronous vs asynchronous processing","question":"Does the user need to wait for every task?","experiment":"Compare a direct call with a queued task during a burst. Separate acceptance from completion.","requires":[2,7]},
