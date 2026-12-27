@@ -178,7 +178,8 @@ export function LinkConsole({stats,sources,send,inspect,copies,elapse,highlight,
         <button disabled={running} onClick={()=>{elapse(Math.max(1000,...pending.map(g=>g.remaining+100)));setLast(undefined)}}>Advance copy</button></>}
       {mismatch&&<em>Cache differs from storage.</em>}
     </div>}
-    {code&&<div className={s.manage}>
+    {code&&<details><summary>Manage link · Update destination, cache or delete</summary>
+      <div className={s.manage}>
       <label>Update strategy
         <select value={strategy} onChange={e=>setStrategy(e.target.value as Strategy)}>
           {Object.entries(strategies).map(([id,[name]])=><option key={id} value={id}>{name}</option>)}
@@ -195,7 +196,7 @@ export function LinkConsole({stats,sources,send,inspect,copies,elapse,highlight,
         </>:<button disabled={!origin} className={s.danger} onClick={()=>setConfirm(code)}>Delete short URL</button>}
       </div>
       <small>Update uses the destination field above. Invalidation keeps the database record. Deletion removes the record and invalidates its caches.</small>
-    </div>}
+    </div></details>}
     {created.length>0&&<details><summary>My links ({created.length}) · creation history</summary>
       <div className={s.result}>{created.map(k=><button key={k} disabled={!origin} onClick={()=>submit("redirect",k)}>sf.test/{k}</button>)}</div>
     </details>}

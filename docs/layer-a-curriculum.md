@@ -1,10 +1,10 @@
 # SysForge · Layer A curriculum and delivery plan
 
-**Current handoff · 10 of 20 live.** Levels 1–3 are implemented. See the [implementation guide](layer-a-build-guide.md) for scope and tests. **Database indexing (#8)** opens Level 3. **Replication (#9)** is live. **Sharding (#10)** completes Level 3. Next is synchronous vs asynchronous processing (#11).
+**Current handoff · 10 of 20 live.** Levels 1–3 are implemented. See the [implementation guide](layer-a-build-guide.md) for scope and tests. **Database indexing (#8)** opens Level 3. **Replication (#9)** is live. **Sharding (#10)** completes Level 3. Feature development is frozen for [human validation](README.md). Concept 11 is a candidate after review.
 
 The [roadmap data](../src/components/learning/layerA.ts) controls order, prerequisites and launch links. The [homepage map](../src/components/learning/ConceptMap.tsx) renders it. Use this document for teaching intent. Resolve any mismatch against the actual routes before changing either source. Older track lists, the six-level blueprint and the playground backlog are not the Layer A build queue.
 
-Layer A builds intuition about one concept at a time. Layer B combines concepts in application labs. Layer C asks learners to meet engineering constraints. The existing six-level lab journey keeps its own progress and deep links. This five-level path replaces the concept sequence in earlier planning documents. The topic audit remains a reference.
+Layer A builds intuition about one concept at a time. Layer B combines concepts in application labs. Layer C asks learners to meet engineering constraints. The old six-level lab path forwards to Labs. Mission and primer records are preserved. This five-level path replaces the concept sequence in earlier planning documents. The topic audit remains a reference.
 
 ## How to use this plan
 
@@ -16,10 +16,10 @@ Follow a request and find out why it slows down.
 
 | # | Concept | Builds on | Question to answer | Hands-on experiment | Status |
 |---|---|---|---|---|---|
-| 1 | Networking & request lifecycle | None | What happens after you click a link? | Follow a browser through name lookup, connection, request and response. Break one step and locate the failure. | [Live](/experiments/networking) · includes primer 0A |
-| 2 | Requests, latency & throughput | 1 | How long does one request take? How many finish each second? | Raise incoming traffic and compare response time, completed requests and errors. | [Live](/experiments/throughput) · inline check shares progress key 0C |
-| 3 | Bottlenecks & capacity | 2 | Which component makes everyone wait? | Overload the server, then the database. Upgrade one and watch where the queue moves. | [Live](/experiments/bottlenecks) |
-| 4 | Vertical vs horizontal scaling | 3 | Should you make one server bigger or add more? | Compare equal capacity, monthly cost and the work that continues after losing a server. | [Live](/experiments/scaling) |
+| 1 | Networking & request lifecycle | None | What happens after you click a link? | Follow a browser through name lookup, connection, request and response. Break one step and locate the failure. | [Live](http://localhost:3000/experiments/networking) · includes primer 0A |
+| 2 | Requests, latency & throughput | 1 | How long does one request take? How many finish each second? | Raise incoming traffic and compare response time, completed requests and errors. | [Live](http://localhost:3000/experiments/throughput) · inline check shares progress key 0C |
+| 3 | Bottlenecks & capacity | 2 | Which component makes everyone wait? | Overload the server, then the database. Upgrade one and watch where the queue moves. | [Live](http://localhost:3000/experiments/bottlenecks) |
+| 4 | Vertical vs horizontal scaling | 3 | Should you make one server bigger or add more? | Compare equal capacity, monthly cost and the work that continues after losing a server. | [Live](http://localhost:3000/experiments/scaling) |
 
 ## 2. Traffic management & performance
 
@@ -27,9 +27,9 @@ Share work, avoid repeated lookups and protect busy services.
 
 | # | Concept | Builds on | Question to answer | Hands-on experiment | Status |
 |---|---|---|---|---|---|
-| 5 | Load balancing | 4 | Why is one server busy while others have room? | Switch routing strategies. Slow a server and watch where the next request goes. | [Live](/experiments/load-balancing) |
-| 6 | Caching | 2, 3 | Can a repeated read skip the database? | Warm a cache, change how long entries live and disconnect it. Watch database traffic and stale reads. | [Live](/experiments/caching) |
-| 7 | Rate limiting & backpressure | 2, 3 | What should happen when requests arrive too fast? | Compare rejecting excess work, waiting in a queue and asking the sender to slow down. | [Live](/experiments/backpressure) |
+| 5 | Load balancing | 4 | Why is one server busy while others have room? | Switch routing strategies. Slow a server and watch where the next request goes. | [Live](http://localhost:3000/experiments/load-balancing) |
+| 6 | Caching | 2, 3 | Can a repeated read skip the database? | Warm a cache, change how long entries live and disconnect it. Watch database traffic and stale reads. | [Live](http://localhost:3000/experiments/caching) |
+| 7 | Rate limiting & backpressure | 2, 3 | What should happen when requests arrive too fast? | Compare rejecting excess work, waiting in a queue and asking the sender to slow down. | [Live](http://localhost:3000/experiments/backpressure) |
 
 ## 3. Data & storage
 
@@ -37,9 +37,9 @@ Speed up reads and distribute data without losing track of changes.
 
 | # | Concept | Builds on | Question to answer | Hands-on experiment | Status |
 |---|---|---|---|---|---|
-| 8 | Database indexing | 3 | Why does finding one record take longer as a table grows? | Compare a full scan with an index. Count records examined and the extra work on writes. | [Live](/experiments/indexing) |
-| 9 | Replication | 5, 8 | Why might two copies show different values? | Add a read replica, delay its updates and read immediately after writing. | [Live](/experiments/replication) |
-| 10 | Sharding | 3, 8 | What if one database holds too much data? | Change the partition key and observe how a popular key overloads one shard. | [Live](/experiments/sharding) |
+| 8 | Database indexing | 3 | Why does finding one record take longer as a table grows? | Compare a full scan with an index. Count records examined and the extra work on writes. | [Live](http://localhost:3000/experiments/indexing) |
+| 9 | Replication | 5, 8 | Why might two copies show different values? | Add a read replica, delay its updates and read immediately after writing. | [Live](http://localhost:3000/experiments/replication) |
+| 10 | Sharding | 3, 8 | What if one database holds too much data? | Change the partition key and observe how a popular key overloads one shard. | [Live](http://localhost:3000/experiments/sharding) |
 
 ## 4. Distributed communication
 
@@ -65,13 +65,11 @@ Limit failures, recover service and plan for demand.
 | 19 | High availability & failover | 4, 5, 9 | Can the service survive losing a machine? | Fail a server and then a database. Compare spare capacity, recovery time and lost writes. | Planned |
 | 20 | Observability & capacity planning | 3, 12, 19 | Which upgrade is worth paying for? | Use traffic, latency, errors and utilization to diagnose a bottleneck and test a change within budget. | Planned |
 
-## Delivery order
+## Delivery status
 
-1. **Delivered.** The 20-entry roadmap and experiments 1–6 are live. Preserve /practice/path, existing progress, saved comparisons and bookmarks.
-2. **Review before extending.** Use the [Bottlenecks walkthrough](layer-a-build-guide.md#bottlenecks-walkthrough) as a regression case. A browser walkthrough is not evidence of mastery by real beginners.
-3. **Reuse proven patterns.** Share controls, explanations, traces or progress only where two experiments demonstrate the same need. Avoid a prerequisite platform rewrite. Keep the engine independent of lessons.
-4. **Complete Levels 2–5.** Deliver 6–7, then 8–10, 11–15 and 16–20. At each level, run the beginner usability tasks with new learners. Record where they needed help, what they predicted and what they could explain afterward. Resolve misleading feedback before extending that interaction.
-5. **Connect application labs and challenges.** Add links both ways, starting with URL Shortener and concepts 1–6. Preserve return context. Keep budget, pass/fail and multi-component missions optional. Do not infer concept mastery from a page visit or a completed application lab.
+1. Experiments 1–10 are live. The [practice mapping](../src/components/learning/conceptLinks.ts) connects experiments to existing missions. Indexing links to related record inspection. The scan and index comparison lives in the standalone experiment.
+2. The five beginner labs include Guided Build, Sandbox and Challenge. Test understanding before extending the curriculum. Preserve underlying progress records and the [legacy URL mappings](navigation.md).
+3. Concepts 11–20 remain proposals. Decide the next slice after reviewing learner evidence. Do not infer mastery from opening a page or completing a lab.
 
 ## Definition of done for an experiment
 

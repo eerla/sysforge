@@ -6,7 +6,7 @@
 .live,.bottom{margin:20px 0;gap:10px 20px;color:#adbbd4;font-size:13px}
 .live a,.bottom a,.next,.requires button{color:#84e6cf;font-weight:550}
 .live a{background:#14282b;border:1px solid #23524b;border-radius:20px;padding:6px 12px}
-.grid{display:grid;grid-template-columns:34% 1fr;gap:24px;align-items:start}
+.grid{margin-top:20px;display:grid;grid-template-columns:34% 1fr;gap:24px;align-items:start}
 .levels{display:grid;gap:18px;position:relative}
 .levels:before{content:"";position:absolute;top:35px;bottom:35px;left:33px;border-left:2px dashed #445373}
 .levels button,.panel{background:#121724;border:1px solid #2a344e;border-radius:15px}

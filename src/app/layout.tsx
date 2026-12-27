@@ -4,9 +4,9 @@ import "@xyflow/react/dist/style.css";
 import { Navbar } from "@/components/Navbar";
 
 export const metadata: Metadata = {
-  title: "SysForge — Interactive System Design Labs (Distributed, Data & AI)",
+  title: "SysForge — Interactive System Design Labs",
   description:
-    "Hands-on visual simulators, Break & Fix challenges, and Staff-level trade-off quizzes spanning Distributed Systems, Data Engineering, and AI/RAG/Vector DBs.",
+    "Experiment with system design concepts, build working architectures and test how they handle load and failures.",
 };
 
 export default function RootLayout({
@@ -21,7 +21,7 @@ export default function RootLayout({
         <main className="flex-1">{children}</main>
         <footer className="border-t border-[var(--border)] mt-12">
           <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <span>SysForge v0.1 — 100% client-side interactive simulations (zero cloud compute required).</span>
+          <span>SysForge beginner beta · Simulations run in your browser.</span>
             <span>Progress is stored in this browser.</span>
           </div>
         </footer>

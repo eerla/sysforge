@@ -1,5 +1,7 @@
 # Layer A · Experiment design and implementation guide
 
+**Frozen for [learner validation](README.md).** This is implementation reference material for future approved work.
+
 Read [the roadmap](layer-a-curriculum.md) and the repository [instructions](../AGENTS.md) first. This is a handoff for **one requested experiment at a time**. Sections 11–20 are proposed designs and deterministic test fixtures, not shipped behavior or production benchmarks. Follow later user decisions and update the affected brief when they change.
 
 ## Product boundary
@@ -67,7 +69,7 @@ Live at `/experiments/caching`. The app fails on an offline cache until the lear
 
 ## 7–20 · Traffic management and future experiments
 
-Concepts 7–10 are live. Synchronous vs asynchronous processing (#11) is next. Each later row is a single future slice. The numbers define reproducible teaching examples. Calculate results from the model. Where a proposed feature is missing, test a small adapter before expanding shared infrastructure. Use the [roadmap](layer-a-curriculum.md) for prerequisites.
+Concepts 7–10 are live. Synchronous vs asynchronous processing (#11) is a candidate after validation. Each later row is a single future slice. The numbers define reproducible teaching examples. Calculate results from the model. Where a proposed feature is missing, test a small adapter before expanding shared infrastructure. Use the [roadmap](layer-a-curriculum.md) for prerequisites.
 
 ### Traffic management
 
@@ -79,9 +81,9 @@ Use `src/simulation/backpressure.ts` with the engine’s optional onFinish obser
 
 | # and proposed slug | Starting state and action | Model and acceptance test | Stop before |
 |---|---|---|---|
-| 8 · [Indexing](/experiments/indexing) · live | Look up /summer in the last row of 12, 100 or 10,000 links. Compare /bay at the start and /missing. Toggle a sorted index. Insert a new link. | Use a deterministic scan and binary search over index keys. Count actual comparisons and index maintenance separately. Same result for present and absent keys, fewer comparisons for the large last-key lookup, extra write work. | Inventing disk latency or claiming binary search models a production database engine. |
-| 9 · [Replication](/experiments/replication) · live | Start with /summer on the primary. Add a replica and compare one-second read bursts independently of the manual clock. Update the primary, read either copy and step through 0 or 3 s propagation delay. Open /summer twice under alternating and primary-only routing. Compare confirming immediately after the primary writes with waiting for both copies. | Track versioned writes with simulated apply times and per-node reads. The delayed replica returns the prior value until applied. Both agree after catch-up. Writes still go to the primary. The wait adds the simulated copy delay to the measured primary request. Replay never advances routing or the copy clock. Show traffic utilization per node and compare backlog against the same primary-only burst. | Elections or quorum protocols. |
-| 10 · [Sharding](/experiments/sharding) · live | Route 100 distinct links across two stores. Compare owner ID and short code as keys. Give one owner 80 links, then make one link account for 80% of reads. | Compare one store with two writable shards. Use deterministic routing and the same 1,600 requests per run, paced evenly per store. Manual edits persist across layout snapshots. Show stored keys, requests and queues per shard. Totals reconcile. A better key can distribute one owner's links, but one hot link still maps to one shard. | Automatic rebalancing, live resharding or replicas. |
+| 8 · [Indexing](http://localhost:3000/experiments/indexing) · live | Look up /summer in the last row of 12, 100 or 10,000 links. Compare /bay at the start and /missing. Toggle a sorted index. Insert a new link. | Use a deterministic scan and binary search over index keys. Count actual comparisons and index maintenance separately. Same result for present and absent keys, fewer comparisons for the large last-key lookup, extra write work. | Inventing disk latency or claiming binary search models a production database engine. |
+| 9 · [Replication](http://localhost:3000/experiments/replication) · live | Start with /summer on the primary. Add a replica and compare one-second read bursts independently of the manual clock. Update the primary, read either copy and step through 0 or 3 s propagation delay. Open /summer twice under alternating and primary-only routing. Compare confirming immediately after the primary writes with waiting for both copies. | Track versioned writes with simulated apply times and per-node reads. The delayed replica returns the prior value until applied. Both agree after catch-up. Writes still go to the primary. The wait adds the simulated copy delay to the measured primary request. Replay never advances routing or the copy clock. Show traffic utilization per node and compare backlog against the same primary-only burst. | Elections or quorum protocols. |
+| 10 · [Sharding](http://localhost:3000/experiments/sharding) · live | Route 100 distinct links across two stores. Compare owner ID and short code as keys. Give one owner 80 links, then make one link account for 80% of reads. | Compare one store with two writable shards. Use deterministic routing and the same 1,600 requests per run, paced evenly per store. Manual edits persist across layout snapshots. Show stored keys, requests and queues per shard. Totals reconcile. A better key can distribute one owner's links, but one hot link still maps to one shard. | Automatic rebalancing, live resharding or replicas. |
 
 ### Distributed communication
 
@@ -111,7 +113,7 @@ Use `src/simulation/backpressure.ts` with the engine’s optional onFinish obser
 4. From the repository root, run the following checks. Extend the lint paths to every changed source file. For documentation alone, check links, route inventory and roadmap consistency instead.
 
 ```sh
-node --test src/lib/shortLinks.test.mjs src/simulation/*.test.mjs
+node --test src/lib/shortLinks.test.mjs src/simulation/*.test.mjs src/components/learning/conceptLinks.test.mjs
 npx eslint src/app/experiments src/components/learning/layerA.ts
 npm run build
 ```

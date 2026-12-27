@@ -107,7 +107,8 @@ function Desk({guided,awaitingDiagnosis,stage,sources,send,stats,revision,highli
         <b>{id}</b><progress aria-label={id+" storage"} max={m.storage.capacityMiB*1048576} value={m.storage.bytes}/>
         <small>{m.storage.bytes<1048576?m.storage.bytes+" B":(m.storage.bytes/1048576).toFixed(2)+" MiB"} / {m.storage.capacityMiB} MiB · {m.storage.transferMiBps} MiB/s · {(m.storage.bytes*m.storage.costPerGiB/1073741824).toFixed(3)} credits</small>
       </div>)}
-      <small>Payload simulates padding up to the chosen size. Transfer rates apply per operation. Illustrative monthly storage credits per GiB are 10 for database, 1 for objects and 25 for cache.</small>
+      <small>Payload simulates padding up to the chosen size.</small>
+      <details><summary>Transfer rates and storage costs</summary><small>Transfer rates apply per operation. Illustrative monthly storage credits per GiB are 10 for database, 1 for objects and 25 for cache.</small></details>
       <br/><small>Run sends background traffic. Manual requests pause it. Switching scenarios clears pastes.</small>
     </div>
   </section>;

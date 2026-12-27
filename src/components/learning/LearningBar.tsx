@@ -45,7 +45,7 @@ export function LearningBar({challengeMode,pause,firstJourney,earned,unavailable
   const wiring=first && index===0;
   const opening=first && index===1;
   const done=first?progress.done.includes(mission.id):completed.has(mission.id);
-  const reviewing=done&&!progress.done.includes(mission.id);
+  const reviewing=completed.has(mission.id)&&!progress.done.includes(mission.id);
   const next=missions.findIndex((m,i)=>i>index&&!completed.has(m.id));
   const remaining=next>=0?next:missions.findIndex(m=>!completed.has(m.id));
   const sequential=compact && index+1<missions.length?index+1:remaining;
@@ -65,15 +65,16 @@ export function LearningBar({challengeMode,pause,firstJourney,earned,unavailable
         </button>)}</div>}</>:challengeMode?.active?<small><b>{challengeMode.title}</b></small>:<small>All components and experiments · Switching modes keeps your live system.</small>}
       {pause&&<ReviewConcepts id={course.id} mission={guided?mission.id:undefined} pause={pause}/>}
       {!challengeMode?.active&&<small>{completed.size}/{missions.length} {unavailable?"· storage unavailable":"completed"}</small>}
+      {guided && reviewing && <small role="status">Replay · Already completed. Your credit is saved.</small>}
       {opening && requests && <small role="status">{done?"First redirect complete (302). Inspect the database for your code.":progress.facts.created?"After creation (201), choose Open link for the same code.":"Keep the example destination and choose Create link."}</small>}
       {guided && expandGuide && <button onClick={expandGuide}>{done&&!reviewing?"✓ Mission complete":"Show mission"}<ArrowRight size={14}/></button>}
       {guided&&!compact&&<button aria-expanded={requests} onClick={showRequests}>{course.panelLabel?(requests?"Hide panel":course.panelLabel):requests?"Hide requests":"Requests"}</button>}
     </div>
     {guided && <div className={s.body} hidden={!!expandGuide}>
-      <div>{(!compact || !diagnosis) && <p>{wiring?"0B · Build a path from Traffic generator → Application server → Database. The app handles requests. The database remembers the destination.":opening?done?"1A · Your short code is a lookup key. Select the database to match it to the destination. A second app can read the same record.":"1A · Open Requests. Create a link (201), then open that same code to redirect (302). A code must be unique so it points to just one address.":mission.goal}</p>}
+      <div>{(!compact || !diagnosis) && <p>{wiring?"Build a path from Traffic generator → Application server → Database. The app handles requests. The database remembers the destination.":opening?done?"Your short code is a lookup key. Select the database to match it to the destination. A second app can read the same record.":"Open Requests. Create a link (201), then open that same code to redirect (302). A code must be unique so it points to just one address.":mission.goal}</p>}
         {mission.exercise && <DiagnosisPanel rule={mission.exercise} state={diagnosis} controls={controls}/>}
         {mission.trial && <TrialPanel rule={mission.trial} state={diagnosis} controls={controls}/>}
-        {done && !opening && !(compact && reviewing) && <p className={s.win} role="status">✓ {reviewing?"Previously completed · Replay this mission or continue.":mission.lesson}</p>}
+        {done && !opening && !(compact && reviewing) && <p className={s.win} role="status">✓ {mission.lesson}</p>}
         {advice && <p className={s.advice}>{advice}</p>}
       </div>
       {wiring && done && <Primer step="0C" label="Next · Read the gauges" onContinue={()=>choose(1)}/>}

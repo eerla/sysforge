@@ -3,7 +3,7 @@ import {learning} from "./learning";
 
 import {useState} from "react";
 import {Playground,type RequestPanelProps} from "@/components/simulator/Playground";
-import {crawlPassed,crawler,site,summarize} from "@/simulation/crawler";
+import {crawlPassed,crawler,duplicateExample,site,summarize} from "@/simulation/crawler";
 import s from "./crawler.module.css";
 
 const lessons=[
@@ -51,6 +51,7 @@ function Monitor({guided,stats,running,stage}:RequestPanelProps & {stage:number}
   const outstanding=queues.reduce((n,q)=>n+q.queued+q.active+q.waiting,0);
   const done=stats.elapsedMs>=6000;
   const passed=crawlPassed(stage,stats);
+  const example=stage>=3?duplicateExample(stats.activity):undefined;
   const events=stats.activity.filter(e=>!filter||filter===e.key).reverse();
   const hint=stats.failures?"Check rejected requests and connections.":dead?"Inspect jobs and its attempt limit.":
     stage>=2&&rushed?"Check the scheduler connection and group gap.":stage>=3&&repeated?"Connect frontier to a shared database.":
@@ -64,6 +65,14 @@ function Monitor({guided,stats,running,stage}:RequestPanelProps & {stage:number}
       {stage>=3&&<><span>{repeated} repeats</span><span>{skipped} skipped</span></>}
       <span>{dead} dead letters</span>
     </div>
+    {example&&<div className={s.example}>
+      <span><b>{example.key}</b> {example.again!==undefined
+        ? "finished twice, at "+example.first+" ms and "+example.again+" ms. The second download was extra work."
+        : (example.parent?"was found again from "+example.parent:"was found again")+" at "+example.skipped+" ms. The crawler skipped that discovery before queueing it."}</span>
+      <button aria-pressed={filter===example.key} onClick={()=>select(filter===example.key?"":example.key)}>
+        {filter===example.key?"Show all events":"Trace this page"}
+      </button>
+    </div>}
     <div className={s.grid}>
       <div>
         <small>Simulated site · Select a page to filter events. The arrow ← in the log points to the page that discovered it.</small>
@@ -93,7 +102,7 @@ function Monitor({guided,stats,running,stage}:RequestPanelProps & {stage:number}
         <small>{filter?filter+" → "+(pages[filter].join(", ")||"no links"):"Seed → docs.test/ · Two websites · Four-hop safety limit"}</small>
       </div>
       <div>
-        <div className={s.head}><b>Fetch log · {stats.elapsedMs} ms</b>{filter&&<button onClick={()=>select("")}>Show all</button>}</div>
+        <div className={s.head}><b>Fetch log · {filter && filter+" · "}{stats.elapsedMs} ms</b>{filter&&<button onClick={()=>select("")}>Show all</button>}</div>
         <div className={s.log} tabIndex={0}>
           {!events.length && <p>{running?"Waiting for work…":"Run for a six-second crawl."}</p>}
           {events.map((e,i)=><div key={events.length-i}><span>{e.ms} ms</span><span>{e.key}{e.parent && <small> ← {e.parent}</small>}</span><span>{e.node} · {e.action}{e.attempt?" #"+e.attempt:""}</span></div>)}

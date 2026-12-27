@@ -8,9 +8,8 @@ import {provisionedUnits,validBudget} from "@/simulation/costs";
 import {TrafficControls} from "./TrafficControls";
 import {standard,validMix,withLoad,type Mix,type Adapter} from "@/simulation/workload";
 import {useHistory} from "../learning/history";
-import {scenarioKey,draftKey,resolveVisit,workspaceUrl,type ResumePoint} from "../learning/resume";
+import {lastLabKey,scenarioKey,draftKey,resolveVisit,workspaceUrl,type ResumePoint} from "../learning/resume";
 import Link from "next/link";
-import {topicForMission} from "../learning/firstJourney";
 import {LearningBar} from "../learning/LearningBar";
 import {initial,type Course,type Attempt} from "../learning/course";
 import {diagnoseComponent,measure,identified,respondToTrial,diagnose,type Diagnosis} from "../learning/diagnosis";
@@ -186,6 +185,7 @@ export function Playground(props:Props) {
 function Editor(props:Props) {
   const {resilience,siblings,progression,course}=props;
   const studio=props.architectureFirst;
+  const [showTools,toggleTools]=useState(false);
   const [drawer,setDrawer]=useState<Tool>();
   const [guided,setGuided]=useState(!!course);
   const [lesson,choose]=useState(0);
@@ -525,6 +525,7 @@ function Editor(props:Props) {
         localStorage.setItem(scenarioKey(course.id,c.id),raw);
         localStorage.setItem(draftKey(course.id),JSON.stringify({...point,hasNodes:boxes.length>0}));
       }else localStorage.setItem(draftKey(c.id),JSON.stringify({...point,budget:c.costs?budget:undefined,mix:props.traffic?mix:undefined,layout:JSON.parse(raw)}));
+      if(course && boxes.length) localStorage.setItem(lastLabKey,course.id);
       if(draftError) queueMicrotask(()=>setDraftError(false));
     }catch{if(!draftError) queueMicrotask(()=>setDraftError(true))}
     const url=new URL(window.location.href);
@@ -535,8 +536,8 @@ function Editor(props:Props) {
   });
   const missionId=course?.missions[challengeMode&&progression?returnStep:mission].id;
   useEffect(()=>{
-    if(studio && ready && missionId) persist(signature,{mission:missionId,guided,profile});
-  },[studio,ready,signature,missionId,guided,profile,mix,budget,challengeMode]);
+    if(studio && ready && missionId) persist(signature,{mission:missionId,guided,profile,challenge:challengeMode?brief?.slug:undefined});
+  },[studio,ready,signature,missionId,guided,profile,mix,budget,challengeMode,brief]);
   const openFromPath=useEffectEvent(()=>{
     if(!course || opened.current) return;
     opened.current=true;
@@ -629,7 +630,6 @@ function Editor(props:Props) {
     observer.observe(element);
     return ()=>{observer.disconnect();cancelAnimationFrame(frame)};
   },[studio]);
-  const topic=course && missionId && topicForMission(course.id,missionId);
   const title=props.challenge.name.replace(/^Design a /,"");
   const path=[c.nodes[0]];
   for(const n of path){
@@ -701,8 +701,10 @@ function Editor(props:Props) {
   return <div className={studio?s.page+" "+ws.studio:s.page} data-studio={studio}>
     {guide && <ComponentGuide {...guide} available={c.available} close={()=>setGuide(undefined)}/>}
     <div className={s.header}>
-      <div><h1>{topic && <Link href={"/practice/path#level-"+topic[0]} className="text-xs text-indigo-300">← Level {topic[0]}</Link>}{title}</h1></div>
+      <div><h1><Link href={course?"/practice#"+course.id:"/practice#previews"} className="text-xs text-indigo-300">← Labs</Link>{" "}{title}</h1></div>
       <div className={s.tools}>
+        {studio && guided && <button aria-expanded={showTools} onClick={()=>toggleTools(!showTools)}>{showTools?"Hide tools":"More tools"}</button>}
+        {(!studio || !guided || showTools) && <>
         {!challengeMode && c.workloads && !c.schedule && <select className={s.profile} aria-label="Load workload" value={profile} onChange={e=>{
           const i=Number(e.target.value);
           engine.setWorkload(i,c.workloads?.[i-1]); setProfile(i); show(engine.snapshot());
@@ -724,13 +726,16 @@ function Editor(props:Props) {
             setMix(next);setProfile(customIndex);show(engine.snapshot());say(load.description);
             return true;
           }}/>}
+        </>}
         <button title="Replace the current run with the sample architecture" onClick={()=>replaceLayout(guidedStarter(workspace,mission))}>Starter</button>
         <button onClick={()=>replaceLayout({boxes:[],wires:[]})}>Blank</button>
         {studio && ready && <small className={ws.saveState} title="Applied changes resume automatically on this browser. Save keeps a separate layout. Live records reset on reload.">
           {draftError?"Draft unavailable":dirty?(manual?"Draft · differs from save":"Draft autosaved"):manual?"Layout saved":"Local draft"}
         </small>}
+        {(!studio || !guided || showTools) && <>
         <button onClick={save} title="Save a separate copy of the layout and applied settings">Save</button>
         <button onClick={load} disabled={studio && !manual} title="Restore the manual save and clear live records">Load</button>
+        </>}
         {studio && undo && <button onClick={()=>{if(change(undo,true)){setUndo(undefined);say("Previous layout restored. Live records start empty.")}}}>Undo layout</button>}
         {!studio && controls}
       </div>

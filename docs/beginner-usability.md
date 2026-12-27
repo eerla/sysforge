@@ -1,6 +1,8 @@
 # Phase D · Can a beginner diagnose a system?
 
-**Decision** — Before adding intermediate challenges, find out whether someone who can code an API can build a working path, spot a failure, change the design and defend the result with evidence. A green mission alone earns no understanding points.
+**Decision** — Before expanding beyond the frozen beginner beta, find out whether someone who can code an API can build a working path, spot a failure, change the design and defend the result with evidence. A green mission alone earns no understanding points.
+
+**Facilitator update.** The homepage is the concept roadmap. Labs holds the five beginner rows, progress, missions and saved drafts. Continue goes to unfinished work. Resume returns to a draft. The former six-level path now forwards to Labs. Keep these cues off the learner's screen. Do not substitute the timed Challenge mode for the Guided Build tasks. The two modes can intentionally use different workloads and success criteria. Record any mode confusion before helping.
 
 Use the [learner cards](beginner-task-cards.md) one at a time. Duplicate the [session scorecard](beginner-scorecard.csv) for the study. Keep this guide and the scores off the shared screen. The rows are a schedule for five people. No observations have been collected.
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {crawler,summarize} from "./crawler.ts";
+import {crawler,duplicateExample,summarize} from "./crawler.ts";
 import {createSimulation} from "./engine.ts";
 import {components} from "./components.ts";
 
@@ -68,3 +68,16 @@ test("an offline scheduler holds registered jobs until restored",()=>{
   assert.equal(summarize(sim.advance(5420).activity).visited.size,6);
 });
 
+
+test("crawl evidence uses actual finishes, then shows skipped discoveries after repair",()=>{
+  const c=crawler(3);
+  const events=run(c).activity;
+  const example=duplicateExample(events);
+  const times=events.filter(e=>e.key===example.key&&e.action==="finished").map(e=>e.ms);
+  assert.deepEqual([example.first,example.again],times.slice(0,2));
+  c.edges.push(["frontier","seen"]);
+  const repaired=run(c).activity;
+  const skip=duplicateExample(repaired);
+  assert.ok(repaired.some(e=>e.key===skip.key&&e.action==="skipped"&&e.ms===skip.skipped));
+  assert.equal(duplicateExample([]),undefined);
+});

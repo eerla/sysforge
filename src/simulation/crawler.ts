@@ -59,7 +59,20 @@ export function crawler(stage:number):Challenge{
   return c;
 }
 
-type Activity={ms:number;key:string;action:string;attempt?:number};
+type Activity={ms:number;key:string;action:string;parent?:string;attempt?:number};
+// A retry after a timeout is not a second completed download.
+export function duplicateExample(events:Activity[]){
+  const first=new Map<string,number>();
+  for(const e of events){
+    if(e.action!=="finished")continue;
+    const previous=first.get(e.key);
+    if(previous!==undefined)return {key:e.key,first:previous,again:e.ms};
+    first.set(e.key,e.ms);
+  }
+  const skip=events.find(e=>e.action==="skipped");
+  if(skip)return {key:skip.key,skipped:skip.ms,parent:skip.parent};
+}
+
 export function summarize(events:Activity[]){
   const starts=events.filter(e=>e.action==="started");
   const completed=events.filter(e=>e.action==="finished");

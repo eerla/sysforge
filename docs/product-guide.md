@@ -6,7 +6,7 @@ SysForge is a browser-based simulator. Use it to answer a question about a desig
 
 ## First working system
 
-1. Open [Labs](http://localhost:3000/practice) and choose **Start · Wire a service** in URL Shortener. In a returning session, choose the mission under **Missions**. Save an existing design before replacing it.
+1. Open [Labs](http://localhost:3000/practice) and choose **Start · Wire a service** in URL Shortener. In a returning session, choose the mission under **View missions**. In Guided Build, open **More tools** for Save, Load and available workload controls. Save an existing design before replacing it.
 2. On the blank canvas add Traffic generator, Application server and Database. Drag each green output to the next blue input, or select the source and use **Connect to**.
 3. In **Create and open**, use **Requests** to create a link for `https://example.com/summer`. Look for 201, inspect the database record, then open the code and follow the 302 redirect.
 4. In **Find the limit**, predict the bottleneck, set the generator to 1,200/s, Apply and Run. Compare incoming work and capacity. When the run pauses, select the growing queue. Change one capacity, run again and verify that the queue drains.
@@ -65,7 +65,7 @@ The remaining ten roadmap entries describe future standalone experiments. A mech
 **[URL Shortener](http://localhost:3000/playground/url-shortener?mission=wire) · 9 missions.** Wire a service, create and open, find the limit, reuse a read, change venue, share traffic, lose a server, share database reads and divide the links.
 
 - Requests lets you create, open, update and delete simulated short links. Step forward or backward through a recorded path. Replay shows storage at that step. It does not execute the operation again. Failed requests return to the client with a status and explanation.
-- New databases start empty. Starter includes sample data. **My links** is a history of generated codes. Inspect a database or cache for actual contents. The short domain is simulated.
+- Expand **Manage link** to change the destination, invalidate caches or delete the code. New databases start empty. Starter includes sample data. A previously generated code can outlive its stored record. Click each database or cache to check which records it still holds. The short domain is simulated.
 - Updates default to a database write followed by invalidating cached copies. Compare database only, refreshing connected caches or waiting for expiry. Invalidation leaves the database intact. Deleting the short URL removes the mapping.
 - Start with default traffic, mixed writes or one-use tickets. Custom traffic controls demand, read share, steady load, recurring spikes or growth. A selected hot link receives 80% of reads when multiple keys are available. Empty stores begin with writes.
 - A read replica copies the primary with configurable delay. Alternate reads or choose primary-only reads. Advance the copy clock to compare answers. Two writable shards assign each code to one owner. Both databases need the same app connections. Drain pending work before reorganizing stores.
@@ -76,6 +76,8 @@ The remaining ten roadmap entries describe future standalone experiments. A mech
 **[Rate Limiter](http://localhost:3000/playground/rate-limiter?mission=Fixed) · 4 missions.** Clock boundaries, token refill, sliding windows and atomic counters. In **Decisions**, compare allowance over time. A 429 is intentional. Two independent counters can each admit a full allowance. In the guided shared-counter task the target is 30 admitted, 30 limited, peak 10/s. Challenge uses a different target.
 
 **[Notification System](http://localhost:3000/playground/notifications?mission=Intake) · 5 missions.** Acceptance, queue lifecycle, buffering, consumer capacity, retries and idempotency. Start with inbox intake, then use **Messages** to compare publishing and actual delivery. Waiting jobs exclude some work already claimed by a worker. Unfinished includes work in progress. Check the recipient inbox, retry attempts and dead letters. Consumer capacity uses 25% worker speed. The Challenge uses 50%.
+
+In the Crawl monitor, **Trace this page** filters the log to a repeated download or skipped discovery. **Show all** restores the log.
 
 **[Web Crawler](http://localhost:3000/playground/web-crawler?mission=Discover) · 4 missions.** Link discovery, host scheduling, deduplication and retry ownership. Use **Crawl monitor** to select a URL and trace repeated visits. A shared seen store prevents duplicate scheduling. A claim does not prove a successful download. The queue controls whether a failed fetch gets another try. Sites are simulated.
 
@@ -91,7 +93,7 @@ The remaining ten roadmap entries describe future standalone experiments. A mech
 
 ## Challenge
 
-Open a Challenge on [Labs](http://localhost:3000/practice) or select the third mode in a beginner playground. Use one traffic generator. **Test my design** runs an isolated, fixed workload against the applied design with fresh data and online nodes. Watch the active paths, then inspect the reported component. Change one thing and **Retest design**. **Test details** contains goals, a hint after failure and the previous attempt when available. The fixed budget applies even if the Sandbox budget differs.
+Open View missions and choose Challenge on [Labs](http://localhost:3000/practice) or select the third mode in a beginner playground. Use one traffic generator. **Test my design** runs an isolated, fixed workload against the applied design with fresh data and online nodes. Watch the active paths, then inspect the reported component. Change one thing and **Retest design**. **Test details** contains goals, a hint after failure and the previous attempt when available. The fixed budget applies even if the Sandbox budget differs.
 
 | Direct entry | Workload and pass conditions | Budget |
 | --- | --- | --- |
@@ -111,4 +113,6 @@ Open a Challenge on [Labs](http://localhost:3000/practice) or select the third m
 | Comparison baseline | Stored for its workload. A test report is separate from a saved layout |
 | Runtime state | Expect live links, paste bodies, queues, replay position and challenge results to reset on reload. Do not use the playground as durable storage |
 
-Use the same browser profile, host and port to return. Private browsing, cleared site data or blocked local storage can remove or prevent saved work. Use example data only. The old six-level progress page groups mission records and primers differently from the Labs counts.
+The roadmap offers **Continue learning** once you have a nonempty beginner draft. **Replay** means the mission is already credited and the new attempt can start with a fresh prediction.
+
+Use the same browser profile, host and port to return. Private browsing, cleared site data or blocked local storage can remove or prevent saved work. Use example data only. Open View missions under URL Shortener for the optional Trace a request and Read the gauges primers. Their checkmarks remain separate from mission counts.

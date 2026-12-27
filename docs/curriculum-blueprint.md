@@ -1,6 +1,6 @@
-# SysForge curriculum · review draft
+# SysForge curriculum · historical six-level proposal
 
-**Decision requested** — Approve the six levels and the first delivery slice. This document proposes a teaching order. No UI, runtime, catalog or saved progress changes are implied.
+**Archived planning reference.** The six-level page has been retired. The [navigation guide](navigation.md) records bookmark destinations. The [current release](README.md) has one concept roadmap plus Labs for missions and progress. Future tense, counts and decisions below describe the proposal at the time of the audit.
 
 **Start small.** Build the first working short link before teaching the learner how to scale it. Then revisit the same system under load. The seven guided playgrounds are practice environments that span the curriculum. A learner should be able to follow concepts in order or start with a familiar project and work backwards.
 

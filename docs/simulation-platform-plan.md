@@ -1,12 +1,12 @@
-# SysForge simulation platform delivery plan
+# SysForge simulation platform · design history and guardrails
 
 ## Decision and scope
 
-This plan governs the shared simulator workstream. The [master blueprint](sysforge_master_blueprint.md) remains the curriculum backlog. Its release numbers and topic counts do not set the order of this work. The current implementation scope extends through Phase 5 reuse validation and learner testing.
+**Status at freeze.** The shared engine, editor, request replay, storage inspection, resilience tests, workload controls, paired databases, practice budgets and five engineering challenges are implemented. Availability varies by lab. See the [feature guide](product-guide.md) and [validation gate](README.md). The numbered phases below describe the original design sequence and historical handoffs. Treat proposed examples as background, not a current build queue.
 
 The learner should be able to predict what will happen, change a system, observe the consequences and explain the result on a different workload. Our first test is whether someone can explain why a second server sometimes makes the database queue grow faster.
 
-The current URL Shortener has a guided story and a live workspace. TrafficBench owns a fixed layout and wires. The existing shortLinks functions estimate a warm cache using popularity and keep aggregate queues. Preserve both experiences and their progress keys. Use them as behavioral references for queue movement, not numerical oracles for measured cache hits or latency.
+The active URL Shortener uses the shared playground. The earlier guided story, TrafficBench and shortLinks calculations belong to the archived implementation. Their estimated warm-cache and aggregate queue behavior cannot be used as numerical oracles for the shared simulation.
 
 ## Guardrails for every phase
 

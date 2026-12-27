@@ -1,4 +1,4 @@
-export type ResumePoint={mission:string;guided:boolean;profile:number};
+export type ResumePoint={mission:string;guided:boolean;profile:number;challenge?:string};
 
 // A direct mission or Sandbox link wins over the last workspace.
 export function resolveVisit(params:URLSearchParams,missions:string[],saved?:ResumePoint){
@@ -24,3 +24,5 @@ export function workspaceUrl(url:URL,point:ResumePoint){
   else next.searchParams.set("mode","sandbox");
   return next.pathname+next.search+next.hash;
 }
+
+export const lastLabKey="sysforge.lastLab.v1";

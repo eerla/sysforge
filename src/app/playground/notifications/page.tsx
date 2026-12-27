@@ -127,7 +127,8 @@ function Delivery({guided,stats,profile,running,send,sources,elapse}:RequestPane
           </div>)}
       </details>
     </div>
-    <small>Ready means waiting. Leased means a worker has claimed the message. Dead letters have exhausted their attempts. Buffer slots include ready, leased and retrying messages. Publish wait limits requests awaiting queue admission. Prefetch reserves extra messages at a worker. Max attempts includes the first try.</small>
+    <small>Ready means waiting. Leased means a worker has claimed the message. Dead letters have exhausted their attempts.</small>
+      <details><summary>Queue settings explained</summary><small>Buffer slots include ready, leased and retrying messages. Publish wait limits requests awaiting queue admission. Prefetch reserves extra messages at a worker. Max attempts includes the first try.</small></details>
   </section>;
 }
 

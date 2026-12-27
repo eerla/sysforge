@@ -24,3 +24,5 @@
 .graph button[data-state=finished]{--tone:#72efd3}
 .graph button[data-state=skipped]{--tone:#d3a4ff}
 .graph button{--tone:#99a9c2}
+
+.example{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:8px 0 14px;color:#c5d8ef}.example b{color:#72efd3}

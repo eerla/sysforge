@@ -35,9 +35,12 @@ Give each challenge three or four increasingly difficult scenarios on the same e
 
 ## Beginner experience
 
-- [x] Phase A · URL Shortener uses the shared Guided Build and Sandbox controls with seven missions, optional concept cards, progressive hints and run-local checks.
+- [x] Phase A · URL Shortener now has nine missions, optional concept cards, progressive hints and run-local checks.
 - [x] Phase B · Guided missions, concepts and hints across all five beginner playgrounds. Added storage budgets, a recipient inbox, quota visualizations and a linked site graph.
-- [x] Phase C · Beginner homepage with 23 missions, browser-local progress, application capacity estimates and repeatable architecture comparisons.
+- [x] Phase C · Labs tracks 25 beginner missions, browser-local progress, application capacity estimates and repeatable architecture comparisons.
+- [x] Phases E and F · Predictions, diagnosis and recovery on selected missions, architecture-first workspace, persistent controls, inspector feedback and saved drafts.
+- [x] Integrated Challenge mode across the five beginner labs. See the [product guide](product-guide.md) for test inputs, pass criteria and cost limits.
+- [x] Replaced lab-level links with Labs and progress. Legacy links forward to current destinations. See the [route inventory](navigation.md).
 
 ## Bite-sized theory lessons · expansion
 
@@ -46,7 +49,7 @@ Give each challenge three or four increasingly difficult scenarios on the same e
 
 ## Build order
 
-The first ten priorities are proposed. The remaining challenges are unsequenced. The capability column lists candidates to evaluate before adding infrastructure.
+This table preserves the original ordering rationale. Items 1–5 are in the frozen beta. Items 6–7 have intermediate guided implementations. The rest are candidates. File Storage, API Gateway and Search Autocomplete have prototype pages only. Expansion awaits the [validation decision](README.md).
 
 | Order | Challenge | Capabilities to reuse or add |
 | --- | --- | --- |
@@ -73,8 +76,8 @@ The first ten priorities are proposed. The remaining challenges are unsequenced.
 
 ### Level 2 · Intermediate
 
-- [ ] 06 Chat Application (WhatsApp) — WebSocket sessions → persist offline messages → reconnect and replay → handle duplicates and ordering.
-- [ ] 07 News Feed (Twitter/X) — assemble on read → fan out on write → cache hot feeds → absorb a celebrity post.
+- [x] 06 Chat Application — four guided missions covering persistence, offline messages, outage and idempotent sends. Outside the beginner study.
+- [x] 07 News Feed — four guided missions covering assembly on read, fan-out, caching and a celebrity post. Outside the beginner study.
 - [ ] 08 File Storage (Dropbox) — upload an object → chunk and resume → synchronize metadata → resolve concurrent updates.
 - [ ] 09 API Gateway — route requests → authenticate clients → throttle noisy tenants → isolate an unavailable backend.
 - [ ] 10 Search Autocomplete (Google) — prefix lookup with a trie → cache popular prefixes → refresh the index during traffic.

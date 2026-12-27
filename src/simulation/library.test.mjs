@@ -4,6 +4,20 @@ import {ARCHIVED_LAB_SLUGS, CASE_STUDIES, TRACKS, TOTAL_TOPICS, casePractice} fr
 import {path} from "../components/learning/path.ts";
 import {intermediatePath} from "../components/learning/intermediate.ts";
 import {practiceByTopic,roadmapStatus,topicForMission} from "../components/learning/firstJourney.ts";
+import {legacyLabDestination} from "../components/learning/legacyNavigation.ts";
+
+test("old path bookmarks resolve to sections on the current Labs page",()=>{
+  assert.equal(legacyLabDestination("#level-1"),"/practice#url-shortener");
+  const targets=[...path.map(p=>p.id),"intermediate","cases","previews","archive"];
+  for(const hash of [...levelsForTest(),"#cases","#intermediate","#previews","#archive"]){
+    assert.ok(targets.includes(legacyLabDestination(hash).split("#")[1]));
+  }
+  assert.equal(legacyLabDestination("#unknown"),"/practice");
+});
+
+function levelsForTest(){
+  return Array.from({length:6},(_,i)=>"#level-"+i);
+}
 
 test("every guided mission has one roadmap home and a valid return path",()=>{
   const remaining=new Set(Object.keys(practiceByTopic));

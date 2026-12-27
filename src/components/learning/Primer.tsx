@@ -21,7 +21,7 @@ export function Primer({step,label,onContinue,concept}:{step:"0A"|"0C";label:str
   return <>
     <button type="button" className={s.launch} onClick={()=>modal.current?.showModal()}>{label} <ArrowRight size={15}/></button>
     <dialog ref={modal} className={s.modal} aria-label={trace?"Trace a request":"Read the gauges"}>
-      <div className={s.top}><small>{concept?"FOUNDATIONS · PRIMER":step+" · YOUR FIRST SHORT LINK"}</small>
+      <div className={s.top}><small>{concept?"FOUNDATIONS · PRIMER":"YOUR FIRST SHORT LINK"}</small>
         <button aria-label="Close lesson" onClick={()=>modal.current?.close()}><X size={17}/></button></div>
       <h2>{trace?"Where does a click go?":"Can a busy app fall behind?"}</h2>
       {trace?<><p>Imagine a friend sends you <b>sf.test/summer</b>. The site exists, but nobody has saved the code <b>summer</b> yet.</p>

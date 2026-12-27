@@ -1,4 +1,6 @@
-# SysForge — Master Product Blueprint & Roadmap
+# SysForge — Original product blueprint
+
+**Historical vision.** Release numbers, track lists, content targets and implementation priorities below are historical. Use the [beginner beta status](README.md), [product guide](product-guide.md) and [current navigation](navigation.md) for the shipped experience. The active milestone is human validation.
 
 *Interactive visual System Design Labs spanning Traditional & Staff-level Distributed Systems, Data Engineering, and AI / Vector DBs / RAG.*
 

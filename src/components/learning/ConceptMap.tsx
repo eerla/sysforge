@@ -5,6 +5,8 @@ import {useEffect,useState} from "react";
 import {ArrowRight,ChevronDown,Database,Globe,MessagesSquare,Network,ShieldCheck} from "lucide-react";
 import {concepts,type Topic} from "./layerA";
 import {ApplyConcept} from "./PracticeLinks";
+import {legacyLabDestination} from "./legacyNavigation";
+import {ContinueLab} from "./ContinueLab";
 import {Primer} from "./Primer";
 import {useHistory} from "./history";
 import s from "./conceptMap.module.css";
@@ -17,7 +19,7 @@ function Launch({topic,next}:{topic:Topic;next:()=>void}){
   const {records}=useHistory();
   if(a==="0A"||a==="0C") return <Primer concept onContinue={next} step={a} label={records.foundations?.includes(a)?"Review primer":"Try the primer"}/>;
   if(a) return <Link className={s.launch} href={"/experiments/"+a}>Open experiment <ArrowRight size={15}/></Link>;
-  return <small>Experiment planned</small>;
+  return <small>Planned after beginner testing</small>;
 }
 
 export function ConceptMap(){
@@ -27,8 +29,10 @@ export function ConceptMap(){
   useEffect(()=>{
     function restore(){
       const hash=location.hash;
-      if(/^#level-[0-5]$/.test(hash)) location.replace("/practice/path"+hash);
-      if(["#labs","#intermediate","#beginner","#library","#cases"].includes(hash)) location.replace("/practice"+hash);
+      if(/^#level-[0-5]$/.test(hash)||["#labs","#intermediate","#beginner","#library","#cases","#previews"].includes(hash)){
+        location.replace(legacyLabDestination(hash));
+        return;
+      }
       const match=hash.match(/^#concept-(\d+)$/);
       const number=Number(match?.[1]);
       if(topics.some(t=>t.id===number)) select(number);
@@ -44,18 +48,16 @@ export function ConceptMap(){
       requestAnimationFrame(()=>document.getElementById("concepts")?.scrollIntoView({block:"start"}));
   }
   return <div className={s.page}>
-    <div className={s.eyebrow}>Layer A · Concepts</div>
+    <div className={s.eyebrow}>10 live experiments · 10 planned</div>
     <h1>System design roadmap</h1>
     <p>Start with a single request. Change one thing at a time and see how the system responds.</p>
-    <div className={s.live}><span>Live experiments</span>
-      {topics.filter(t=>status(t)==="Live").map(t=><Link key={t.id} href={"/experiments/"+t.action}>{t.title} <ArrowRight size={14}/></Link>)}
-    </div>
+    <ContinueLab/>
     <div className={s.grid}>
       <nav aria-label="Concept levels" className={s.levels}>
         {concepts.map((l,i)=>{
           const Icon=icons[i];
           return <button key={l.title} aria-pressed={i===index} onClick={()=>pick(l.topics[0].id)}>
-            <i><Icon size={19}/></i><span><small>Level {i+1} · {l.topics.length} concepts</small>{l.title}</span>
+            <i><Icon size={19}/></i><span><small>Level {i+1} · {l.topics.length} {l.topics.every(t=>!t.action)?"planned":"live"}</small>{l.title}</span>
           </button>;
         })}
       </nav>
@@ -76,6 +78,6 @@ export function ConceptMap(){
         {index<4&&<button className={s.next} onClick={()=>pick(concepts[index+1].topics[0].id)}>Next · {concepts[index+1].title} <ArrowRight size={15}/></button>}
       </section>
     </div>
-    <div className={s.bottom}>Ready to combine concepts? <Link href="/practice">Explore labs →</Link><Link href="/practice/path">Your lab path & progress →</Link></div>
+    <div className={s.bottom}>Ready to combine concepts? <Link href="/practice">Labs and progress →</Link></div>
   </div>;
 }

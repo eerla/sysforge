@@ -1,5 +1,10 @@
-import {Curriculum} from "@/components/learning/Curriculum";
+"use client";
+
+import Link from "next/link";
+import {useEffect} from "react";
+import {legacyLabDestination} from "@/components/learning/legacyNavigation";
 
 export default function LabPath(){
-  return <Curriculum/>;
+  useEffect(()=>{window.location.replace(legacyLabDestination(window.location.hash))},[]);
+  return <p className="p-6">Continue to <Link href="/practice">Labs and progress</Link>.</p>;
 }
