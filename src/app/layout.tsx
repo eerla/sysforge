@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "@xyflow/react/dist/style.css";
 import { Navbar } from "@/components/Navbar";
+import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
   title: "SysForge — Interactive System Design Labs",
@@ -25,6 +26,7 @@ export default function RootLayout({
             <span>Progress is stored in this browser.</span>
           </div>
         </footer>
+        <Analytics />
       </body>
     </html>
   );
