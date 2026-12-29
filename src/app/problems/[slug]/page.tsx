@@ -1,3 +1,4 @@
+import {pageInfo} from "@/app/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -41,4 +42,11 @@ export default async function ProblemPage({ params }: { params: Promise<{ slug: 
       </div>
     </div>
   );
+}
+
+export async function generateMetadata({params}: {params: Promise<{slug: string}>}) {
+  const {slug} = await params;
+  const entry = CASE_STUDIES.find(item => item.slug === slug);
+  if (!entry) notFound();
+  return pageInfo(`/problems/${slug}`, entry.title, entry.summary, !!casePractice(slug));
 }

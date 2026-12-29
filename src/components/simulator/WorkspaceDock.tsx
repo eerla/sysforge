@@ -16,10 +16,10 @@ export type Tool=(typeof tools)[number]["id"];
 type Props={
   panelLabel?:string; active?:Tool; choose:(tool?:Tool)=>void; available:Tool[];
   controls:ReactNode; children:ReactNode; running:boolean;
-  testSummary?:string;limited?:string; throughput:string;waiting:string;errors:string;
+  failureHistory?:"earlier"|"total";testSummary?:string;limited?:string; throughput:string;waiting:string;errors:string;
 };
 
-export function WorkspaceDock({testSummary,panelLabel,active,choose,available,controls,children,running,throughput,waiting,errors,limited}:Props){
+export function WorkspaceDock({failureHistory,testSummary,panelLabel,active,choose,available,controls,children,running,throughput,waiting,errors,limited}:Props){
   const id=useId();
   const panel=useRef<HTMLDivElement>(null);
   const trigger=useRef<HTMLButtonElement|null>(null);
@@ -36,7 +36,9 @@ export function WorkspaceDock({testSummary,panelLabel,active,choose,available,co
         {testSummary?<span>{testSummary}</span>:<><span title="Successful requests per second">{throughput}/s</span>
         <span data-warn={waiting!=="0"}>{waiting} waiting</span>
         {limited && <span title="Intentional HTTP 429 responses">{limited} limited</span>}
-        <span data-warn={errors!=="0"}>{errors} failed</span></>}
+        <span data-warn={errors!=="0" && failureHistory!=="earlier"} title={failureHistory?"All failed requests since the last reset":undefined}>
+          {errors} {failureHistory==="earlier" && errors!=="0"?"failed earlier":failureHistory?"failed since reset":"failed"}
+        </span></>}
       </div>}
       <div className={s.tabs}>
         {tools.filter(t=>available.includes(t.id)).map(({id:key,label,icon:Icon})=>

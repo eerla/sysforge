@@ -17,16 +17,20 @@ export function RunCheckPanel({rule,attempt,running,finished,predict,answer,choo
     return ()=>cancelAnimationFrame(frame);
   },[attempt?.evidence]);
   if(attempt?.evidence)return <span ref={result} className={s.check}>
-    <strong>{attempt.evidence}</strong> · You predicted “{attempt.prediction}”
+    {attempt.previous && <span>Previous test {attempt.previous}</span>}
+    <strong>{attempt.last??attempt.evidence}</strong> · You predicted “{attempt.prediction}”
     <span>{rule.question}</span>
     {rule.answers.map((choice,index)=><button key={choice} onClick={()=>answer(index)}
       aria-pressed={attempt.answer===index}>{choice}</button>)}
     {attempt.answer!==undefined && <span role="status">Try again · {rule.hint}</span>}
   </span>;
+  if(running && rule.decision && !attempt?.tested)return <span>Exploration run. Choose a prediction and a setting before the next run for credit.</span>;
   if(running)return <span>{attempt?.started?"Watch the run and compare it with your prediction.":"Baseline only · Make a prediction before your next run to earn credit."}</span>;
   if(attempt && rule.decision){
     const decision=rule.decision;
     return <span className={s.check}>
+      {finished && attempt.previous && <span>Previous test {attempt.previous}</span>}
+      {finished && attempt.last && <span>Last test {attempt.last}</span>}
       {finished && attempt.tested && <span role="status">{decision.feedback(stats)}</span>}
       <span>{decision.label} {Array.from(new Set([...decision.options,...(attempt.choice?[attempt.choice]:[])])).map(option=><button key={option}
         aria-pressed={attempt.choice===option} onClick={()=>choose(option)}>{option}</button>)}

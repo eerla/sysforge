@@ -1,7 +1,7 @@
+import {pageInfo} from "@/app/seo";
 import Link from "next/link";
 import {ArrowRight} from "lucide-react";
 
-export const metadata = {title:"How simulations work | SysForge"};
 
 const measures = [
   ["Throughput", "Successful requests divided by elapsed simulated seconds. The lab average includes quiet periods, so it can differ from the current arrival rate."],
@@ -9,6 +9,9 @@ const measures = [
   ["p95 latency", "Sort successful requests from fastest to slowest. The 95th percentile is the time by which at least 95% of them finished. Check failures too. A fast response for a few visitors can hide a bad experience for everyone else."],
   ["Cost units", "In the URL Shortener lab, each server, cache and database costs one unit at default capacity. Doubling its capacity costs two units. Reducing it below the default still costs one. Idle and offline resources count. The traffic generator is free."],
 ];
+
+export const metadata = pageInfo("/methodology", "How simulations work",
+  "Learn how SysForge models capacity, queues, latency and costs, and what the results can tell you about a design.");
 
 export default function Methodology(){
   return <article className="mx-auto max-w-3xl px-5 py-10 leading-relaxed text-slate-300 sm:py-16">
@@ -35,6 +38,8 @@ export default function Methodology(){
     <h2 className="text-2xl font-semibold text-white">What the numbers can tell you</h2>
     <p className="mt-3">Use these results to compare designs under the same assumptions. Individual experiments simplify one mechanism at a time. Timing, routing and failure rules vary by exercise. For example, a notification can be accepted before a worker delivers it.</p>
     <p className="mt-3">The numbers are teaching estimates. Real hardware, network conditions and cloud prices vary. Measure your actual application before choosing production capacity or setting a budget.</p>
+    <h2 className="text-2xl font-semibold text-white">How we measure learning activity</h2>
+    <p className="mt-3">Vercel Analytics counts pageviews. When enabled, PostHog counts demo actions, lab modes, hints and newly completed missions. A random session ID links these steps and expires after 30 minutes of inactivity. We don’t record your screen. This helps us spot where instructions may be unclear. These events exclude your link destinations, paste text and designs. This browser stores the last activity time and which steps we counted to avoid counting refreshes twice.</p>
     <Link className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#80ecd1] px-4 py-3 font-semibold text-[#09242b]" href="/practice">Explore the labs <ArrowRight size={16}/></Link>
   </article>;
 }

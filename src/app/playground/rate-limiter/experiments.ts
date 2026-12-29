@@ -32,7 +32,7 @@ export const experiments:Experiment[]=[
     id:"shared",title:"Shared counter",
     predict:"Two app servers each enforce 10 requests per second for Alice. What can Alice get through in total?",
     steps:["Run with the two independent limiters. Inspect the routes and busiest second.",
-      "Select west. Remove west → counterB with the × button. Use Connect to and choose counterA. Leave east connected.",
+      "Select west. Under Request counter, choose counterA instead of counterB. Leave east connected.",
       "Run again. Compare the results. Try taking the shared limiter offline to see the dependency."],
     watch:"Check that both apps appear beside one counter. The load balancer picks an app, while the counter remembers the client.",
     explanation:"Two independent counters both grant Alice ten approvals. A shared, atomic check updates the allowance before another request can spend it, even at the same simulated instant. This models a Redis-style operation. In this simulation, an unavailable counter fails the request."

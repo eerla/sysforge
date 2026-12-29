@@ -27,7 +27,7 @@ export function MissionTools({course,index,completed,unavailable,repairing,pause
   return <div className={s.guideTools}>
     <strong>{completed}/{course.missions.length} complete{unavailable?" · Storage unavailable":""}</strong>
     {children}
-    <Help key={mission.id+":"+repairing} mission={repairing && rule?{...mission,hints:rule.recoveryHints}:mission}/>
+    <Help courseId={course.id} key={mission.id+":"+repairing} mission={repairing && rule?{...mission,hints:rule.recoveryHints}:mission}/>
     <ReviewConcepts id={course.id} mission={mission.id} pause={pause}/>
   </div>;
 }

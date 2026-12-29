@@ -5,7 +5,7 @@ import {WorkspaceDock,type Tool} from "./WorkspaceDock";
 import ws from "./workspace.module.css";
 import {Planning} from "../learning/Planning";
 import {Budget,CostPreview} from "./Budget";
-import {provisionedUnits,validBudget} from "@/simulation/costs";
+import {provisionedUnits,units,validBudget} from "@/simulation/costs";
 import {TrafficControls} from "./TrafficControls";
 import {standard,validMix,withLoad,type Mix,type Adapter} from "@/simulation/workload";
 import {useHistory} from "../learning/history";
@@ -18,12 +18,13 @@ import {ReviewConcepts} from "../learning/PracticeLinks";
 import {MissionCard,MissionTools} from "./GuidedWorkspace";
 import {LearningBar} from "../learning/LearningBar";
 import {guidedNames} from "../learning/guidedNames";
-import {assess,chooseDesign,interpretRun,predictRun,startRun} from "../learning/completion";
+import {assess,chooseDesign,inspectResult,interpretRun,predictRun,startRun} from "../learning/completion";
 import {RetryExperiment,ReceiverChoice,DeliveryReplay} from "../learning/RetryExperiment";
 import type {ReceiverKey} from "@/simulation/broker";
 import {RunCheckPanel} from "../learning/RunCheckPanel";
 import {initial,type Progress,type Course,type Task,type GuideAction,type Attempt} from "../learning/course";
 import {diagnoseComponent,measure,identified,respondToTrial,diagnose,type Diagnosis} from "../learning/diagnosis";
+import {labSource,measureAction} from "../learning/analytics";
 import { useEffect, useEffectEvent, useRef, useState, type ComponentType } from "react";
 import {
   ReactFlow, ReactFlowProvider, Background, Controls, Handle, MarkerType,
@@ -166,7 +167,7 @@ function StorageInspector({engine,id,hop,online,cache,valueLabel}:{
   </section>;
 }
 export type RequestPanelProps = {
-  lesson?:{task:Task;act:()=>void;display?:(id:string)=>string};
+  lesson?:{task:Task;act:(action?:GuideAction)=>void;display?:(id:string)=>string};
   firstRequest?:{next:()=>void};
   awaitingDiagnosis?:boolean;
   guided?:boolean;
@@ -262,6 +263,7 @@ function Editor(props:Props) {
   const {boxes,wires}=design;
   const [engine,setEngine]=useState(()=>createSimulation({...c,nodes:[],edges:[]},components));
   const [stats,show]=useState(()=>engine.snapshot());
+  const [pasteSuccess,setPasteSuccess]=useState<Stats>();
   const [moving,animate]=useState<string[]>([]);
   const [running,run]=useState(false);
   const [receiverKey,setReceiverKey]=useState<ReceiverKey>("none");
@@ -417,7 +419,24 @@ function Editor(props:Props) {
     const root=boxes.find(b=>b.data.spec.pair&&(b.id===id||b.data.spec.pair.peer===id));
     return root?[root.id,root.data.spec.pair!.peer]:[id];
   }
+  const limiterIds=lab==="rate-limiter"?boxes.filter(b=>b.data.spec.type==="limiter").map(b=>b.id):[];
+  const counterControl=current?.type==="app" && limiterIds.length>0;
+  const counterFor=(id:string)=>wires.find(([source,target])=>source===id && limiterIds.includes(target))?.[1];
+  const counter=counterFor(chosen);
+  function changeCounter(target:string){
+    const next=wires.filter(([from,to])=>from!==chosen || to!==counter);
+    if(target)next.push([chosen,target]);
+    if(change({...design,wires:next})){
+      say(target?chosen+" now uses "+target+".":chosen+" is disconnected from "+counter+".");
+    }
+  }
   function connect(from:string,to:string) {
+    if(limiterIds.includes(to) && counterFor(from) && boxes.find(b=>b.id===from)?.data.spec.type==="app"){
+      pick(from);
+      inspector.current?.scrollTo({top:0});
+      say(from+" already uses "+counterFor(from)+". Choose "+to+" under Request counter in the inspector to replace it.");
+      return;
+    }
     const additions=pairIds(to).map<Wire>(id=>[from,id]);
     change({...design,wires:[...wires,...additions]});
     pick(from);
@@ -503,9 +522,21 @@ function Editor(props:Props) {
   const pathStep=studio && guided && ready && !showTools && !(firstJourney && mission<2) && mission<=2
     ? course?.firstBuild?.(context) : undefined;
   const modes=!!(studio && lab);
+  const currentMission=active?.id;
+  const hasCredit=!!currentMission && earned.includes(currentMission);
+  useEffect(()=>{
+    if(!ready || !lab || !studio)return;
+    measureAction({name:"lab_opened",lab,source:labSource()});
+    if(challengeMode || !guided){
+      measureAction({name:challengeMode?"challenge_entered":"sandbox_entered",lab});
+    }else if(currentMission && !hasCredit){
+      measureAction({name:"mission_started",lab,mission:currentMission});
+    }
+  },[ready,lab,studio,challengeMode,guided,currentMission,hasCredit]);
   const scenarioGuide=!!(modes && progression && guided && active);
   const completed=new Set([...earned,...progress.done]);
   const passed=!!active && progress.done.includes(active.id);
+  const inspecting=active?.inspectResult && progress.inspection?.mission===active.id && !passed ? active.inspectResult : undefined;
   const emptyGuide=scenarioGuide && !boxes.length && !showTools;
   const repairing=!!(trial && diagnosis ? identified(diagnosis,trial) : diagnosis?.incident && diagnosis.answer===diagnosis.incident.id);
   const build=!running && pathStep && (mission<2 || !("ready" in pathStep)) ? pathStep : undefined;
@@ -554,7 +585,7 @@ function Editor(props:Props) {
       copy:copy ? copy.value??"Empty" : undefined}};
   });
   const selectedType=current && components[current.type];
-  const targets=boxes.filter(b=>selectedType?.outputs.includes(b.data.spec.type) &&
+  const targets=boxes.filter(b=>(!counterControl || b.data.spec.type!=="limiter") && selectedType?.outputs.includes(b.data.spec.type) &&
     !wires.some(([a,z])=>a===chosen&&z===b.id));
   function starter({challenge,starterPositions}:Workspace):Design{
     return {boxes:challenge.nodes.map((n,i)=>{
@@ -834,6 +865,16 @@ function Editor(props:Props) {
       else switchMode("challenge");
     }
   }
+  const incident=diagnosis?.incident;
+  function repairCost(capacity:number){
+    if(!incident || !Number.isFinite(capacity) || capacity<1)return null;
+    const costAt=(rate:number)=>provisionedUnits(context.nodes.map(node=>node.id===incident.id
+      ? {...node,config:{...node.config,capacity:rate}} : node),components);
+    const before=costAt(incident.capacity);
+    const after=costAt(capacity);
+    const delta=after-before;
+    return <span role="status">System cost · {units(before)} → {units(after)} units ({delta===0?"unchanged":(delta>0?"+":"")+units(delta)})</span>;
+  }
   function startLoad(){
     if(exercise && applyTraffic(exercise.demand))run(true);
   }
@@ -851,7 +892,9 @@ function Editor(props:Props) {
   const panels=<>
     {!(challengeMode&&progression)&&<><div hidden={studio?drawer!=="notes":guided}><ExperimentNotes id={c.id} experiments={experiments} siblings={siblings}
       scenarioIndex={schedule?profile:progression && experiments.length===1?0:undefined} scenarioNumber={progression?step+1:undefined}/></div>
-    <div hidden={studio?openTool!=="requests":guided&&!requests}>{Panel && <Panel lesson={task?{display:names?.display,task:{...task,label:"next" in task.action ? course?.missions[mission+1]?"Next · "+course.missions[mission+1].title:"Try the challenge":task.label},act:()=>act(task.action)}:undefined} firstRequest={creating?{next:()=>{highlight(undefined);selectMission(2)}}:undefined} guided={guided} awaitingDiagnosis={blocked} key={session} sources={boxes.filter(b=>b.data.spec.type==="traffic").map(b=>b.id)}
+    <div hidden={studio?openTool!=="requests":guided&&!requests}>
+      {inspecting && <button onClick={()=>{setDrawer(undefined);canvas.current?.scrollIntoView({block:"center"})}}>{inspecting.question} Select on canvas</button>}
+      {Panel && <Panel lesson={task?{display:names?.display,task:{...task,label:"next" in task.action ? course?.missions[mission+1]?"Next · "+course.missions[mission+1].title:"Try the challenge":task.label},act:(choice)=>act(choice??task.action)}:undefined} firstRequest={creating?{next:()=>{highlight(undefined);selectMission(2)}}:undefined} guided={guided} awaitingDiagnosis={blocked} key={session} sources={boxes.filter(b=>b.data.spec.type==="traffic").map(b=>b.id)}
       stats={stats}
       trafficKeys={engine.trafficKeys} profile={profile} copies={engine.copies} elapse={ms=>{
         run(false); highlight(undefined); const next=engine.advance(ms,false); show(next); observe(design,next); revise(r=>r+1);
@@ -863,6 +906,7 @@ function Editor(props:Props) {
         if(!studio && !schedule && !trial) requestAnimationFrame(()=>canvas.current?.scrollIntoView({block:"center"}));
         const snapshot=engine.snapshot();
         show(snapshot);
+        if(lab==="pastebin")setPasteSuccess(trace.result?.ok?snapshot:undefined);
         if(active?.check?.manual && request.type==="publish" && trace.result?.ok)update(old=>startRun(old,active));
         observe(design,snapshot,{trace,request});
         return trace;
@@ -873,7 +917,7 @@ function Editor(props:Props) {
     </div>}
     <div hidden={studio && drawer!=="metrics"}>
     <div className={s.strip}>
-      {[["Simulated time",fmt(stats.elapsedMs/1000)+" s"],[schedule?"Accepted / sec":"Throughput",fmt(stats.throughput)+"/s"],[schedule?"p95 acceptance":"p95 latency",stats.p95Ms===null?"—":stats.p95Ms+" ms"],[schedule?"Accepted":"Succeeded",fmt(stats.successes)],[schedule?"Awaiting acceptance":"Pending",fmt(stats.pending)],[stats.checks?"Service errors":schedule?"Rejected":"Failed",fmt(serviceErrors)]].map(([name,n])=><div key={name}><small>{name}</small><strong>{n}</strong></div>)}
+      {[["Simulated time",fmt(stats.elapsedMs/1000)+" s"],[schedule?"Accepted / sec":"Throughput",fmt(stats.throughput)+"/s"],[schedule?"p95 acceptance":"p95 latency",stats.p95Ms===null?"—":stats.p95Ms+" ms"],[schedule?"Accepted":"Succeeded",fmt(stats.successes)],[schedule?"Awaiting acceptance":"Pending",fmt(stats.pending)],[stats.checks?"Service errors":schedule?"Rejected":lab==="pastebin"?"Failed since reset":"Failed",fmt(serviceErrors)]].map(([name,n])=><div key={name}><small>{name}</small><strong>{n}</strong></div>)}
     </div>
     {studio && help}
     </div>
@@ -942,12 +986,13 @@ function Editor(props:Props) {
     {scenarioGuide && active && course && <MissionCard course={course} index={mission}
       title={passed?"Mission complete":active.goal}
       detail={passed?active.lesson:!boxes.length?"Load the starter design to explore the request path, or use More tools to build your own.":
+        inspecting?<span role="status">{inspecting.question} {progress.inspection?.retry?inspecting.hint:"Select it on the canvas."}</span>:
         active.check?.baseline && progress.attempt?.started && !progress.attempt.evidence?
           <RetryExperiment stats={stats} baseline={progress.attempt.baseline} running={running} value={receiverKey}/>:
         active.check?<RunCheckPanel stats={stats} choose={applyDecision} rule={active.check} attempt={progress.attempt} running={running} finished={finished}
           predict={choice=>update(old=>predictRun(old,active,choice))}
           answer={choice=>update(old=>interpretRun(old,active,choice))}/>:
-        course.advise(context) || (trial?null:running?"Watch the requests move. Select a component to inspect its work.":
+        course.advise(context) || active.investigate?.(progress.facts) || (trial?null:running?"Watch the requests move. Select a component to inspect its work.":
         finished?"Inspect the results. Select a component to change its settings and try again.":
         active.startInPanel?
           "Use "+course.panelLabel+" to send a request. Follow it through the components.":
@@ -956,6 +1001,7 @@ function Editor(props:Props) {
         {mission+1<course.missions.length?"Next · "+course.missions[mission+1].title:"Try the challenge"} →
       </button> : !boxes.length && !showTools ?
         <button onClick={()=>replaceLayout(guidedStarter(workspace,mission))}>Load starter</button> :
+        inspecting && drawer?<button onClick={()=>setDrawer(undefined)}>Show canvas</button>:
         !active.check?.baseline && !blocked && !progress.attempt?.evidence && !drawer && boxes.length>0 && Panel && (finished || active.startInPanel) &&
         <button onClick={()=>setDrawer("requests")}>Open {course.panelLabel}</button>}
     </MissionCard>}
@@ -981,9 +1027,12 @@ function Editor(props:Props) {
     {guidedLoad && exercise && <section className={s.loadGuide} aria-label="Find the limit">
       <h2>Find the limit · Ticket sales open</h2>
       <DiagnosisPanel rule={exercise} state={diagnosis} controls={{context,running,respond,direct:true,startLoad}}/>
-      {diagnosis?.recovered ? <button onClick={()=>selectMission(mission+1)}>Next · Reuse a read →</button>
+      {diagnosis?.recovered ? <div className={s.row}>
+          {incident && repairCost(stats.metrics[incident.id].capacity)}
+          <button onClick={()=>selectMission(mission+1)}>Next · Reuse a read →</button>
+        </div>
         : diagnosis?.incident && diagnosis.answer===diagnosis.incident.id && <Repair
-           id={diagnosis.incident.id} capacity={stats.metrics[diagnosis.incident.id].capacity} running={running}
+           preview={repairCost} id={diagnosis.incident.id} capacity={stats.metrics[diagnosis.incident.id].capacity} running={running}
            pause={()=>run(false)} apply={capacity=>{
              if(change({...design,boxes:boxes.map(b=>b.id===diagnosis.incident?.id?
                {...b,data:{spec:{...b.data.spec,config:{...b.data.spec.config,capacity}}}}:b)}))run(true);
@@ -1055,7 +1104,10 @@ function Editor(props:Props) {
           }}
           onConnect={edge=>connect(edge.source,edge.target)}
           onNodeClick={(_,n)=>{
-            if(verifyWire){
+            if(inspecting && active){
+              update(old=>inspectResult(old,active,n.id));
+              if(n.id===progress.inspection?.node){pick(n.id);setDrawer(undefined)}
+            }else if(verifyWire){
               if(course?.hasPath?.(context,n.id) && stats.metrics[n.id]?.online){
                 setWireFeedback("");
                 observe(design,stats,undefined,false,mission,false,false,true);
@@ -1083,6 +1135,13 @@ function Editor(props:Props) {
         </select>}
         {current && selectedType ? <>
           <div className={s.row}><b>{chosen}</b>{!metrics.group&&<button onClick={()=>remove(chosen)} aria-label={"Remove "+chosen}><Trash2 size={15}/></button>}</div>
+          {counterControl && <label>Request counter
+            <select value={counter??""} aria-label={"Request counter for "+chosen} onChange={e=>changeCounter(e.target.value)}>
+              <option value="">{counter?"Disconnect counter":"Choose a counter"}</option>
+              {limiterIds.map(id=><option key={id} value={id}>{id}</option>)}
+            </select>
+            <small>Choosing a different counter replaces this connection. Other servers keep theirs.</small>
+          </label>}
           {challengeMode&&<div className={ws.insight}>
             {attempt?<><strong>Challenge · {attempt.done?"Last test":"Testing"}</strong>
               {extra?.done&&extra.node===chosen&&<p>{extra.tip}</p>}
@@ -1162,12 +1221,12 @@ function Editor(props:Props) {
             <StorageInspector key={"storage:"+chosen+":"+session} id={chosen} engine={engine} hop={hop} online={metrics.online} cache={current.type==="cache"} valueLabel={valueLabel??"Value"}/>}
           {!challengeMode&&exercise && (current.type==="object" || current.type==="database" || current.type==="cache") &&
             <StorageInspector key={"storage:"+chosen+":"+session} id={chosen} engine={engine} hop={hop} online={metrics.online} cache={current.type==="cache"} valueLabel={valueLabel??"Value"}/>}
-          {selectedType.outputs.length>0 && <label>Connect to
+          {selectedType.outputs.length>0 && (!counterControl || targets.length>0) && <label>Connect to
             <select value="" onChange={e=>connect(chosen,e.target.value)}>
               <option value="" disabled>{targets.length?"Choose target":"Add a target"}</option>
               {targets.map(b=><option key={b.id}>{b.id}</option>)}
             </select></label>}
-          {wires.filter(w=>w.includes(chosen)&&!(chosen===w[0]&&pairIds(w[1]).indexOf(w[1])===1)).map(w=><button key={keyOf(w)} onClick={()=>change({...design,wires:wires.filter(v=>v[0]!==w[0]||!pairIds(w[1]).includes(v[1]))})}> {w[0]} → {pairIds(w[1]).join(" + ")} ×</button>)}
+          {wires.filter(w=>w.includes(chosen)&&!(counterControl&&w[0]===chosen&&w[1]===counter)&&!(chosen===w[0]&&pairIds(w[1]).indexOf(w[1])===1)).map(w=><button key={keyOf(w)} onClick={()=>change({...design,wires:wires.filter(v=>v[0]!==w[0]||!pairIds(w[1]).includes(v[1]))})}> {w[0]} → {pairIds(w[1]).join(" + ")} ×</button>)}
           {!challengeMode&&<><small>Utilization {fmt(metrics.utilization*100)}% · Peak queue {fmt(metrics.peakQueue)} · Rejected {fmt(metrics.rejected)}</small>
           {current.type==="cache"&&<small>{metrics.hits} hits · {metrics.misses} misses · {metrics.evictions} evictions</small>}</>}
         </> : <>
@@ -1181,9 +1240,10 @@ function Editor(props:Props) {
     </div>
     <div hidden={(focused || emptyGuide) && !message} className={s.note} data-error={studio && !message && !!hop?.failure} role="status">{message || (challengeMode?(test.blocked??(test.changed&&test.result?"Design changed · retest to refresh the canvas.":test.busy?"Testing · "+(view.elapsedMs/1000)+" / "+brief?.seconds+" s":attempt?.done?attempt.met?"Passed · All goals met.":!attempt.budget.within?"Check the budget in Test details.":attempt.node?"Try again · Select "+attempt.node+" to inspect the result.":"Try again · Open Test details.":"Test your design, then select a component to see its results.")):undefined) || (studio && replayStatus) ||
       (studio && drawer && blocked?"Show mission to continue your diagnosis.":undefined) ||
-      (failures.length?failures.map(([k,v])=>course?.failure?fmt(v)+" failed · "+course.failure(k):k+" × "+fmt(v)).join(" · "):
+      (lab==="pastebin" && pasteSuccess===stats && !running?"Latest paste request succeeded.":undefined) ||
+      (failures.length?(lab==="pastebin"?"Since reset · ":"")+failures.map(([k,v])=>course?.failure?fmt(v)+" failed · "+course.failure(k):k+" × "+fmt(v)).join(" · "):
       !hasSource?"Add a traffic generator to enable Run.":running?"Live · Changes affect new work. Existing queues keep draining.":"Ready · Select a node to configure it. Click a wire to inspect its connections.")}</div>
-    {studio?<WorkspaceDock panelLabel={course?.panelLabel} active={openTool} choose={setDrawer} controls={controls} running={challengeMode?!!test.busy:running}
+    {studio?<WorkspaceDock failureHistory={lab==="pastebin" && !challengeMode?(pasteSuccess===stats && !running?"earlier":"total"):undefined} panelLabel={course?.panelLabel} active={openTool} choose={setDrawer} controls={controls} running={challengeMode?!!test.busy:running}
       available={challengeMode?["viral"]:[...(Panel?["requests" as const]:[]),"metrics","compare","estimate",...(!guided?["notes" as const]:[]),...(!guided && resilience?["tests" as const]:[])]}
       throughput={fmt(challengeMode?latest?.completed??0:stats.throughput)} waiting={fmt(challengeMode?extra?.waiting??latest?.pending??0:Object.values(stats.metrics).reduce((sum,m)=>sum+m.backlog,0))} errors={fmt(challengeMode?attempt?.failed??0:serviceErrors)} testSummary={challengeMode&&lab!=="url-shortener"?drawer==="viral"?"":extra?.summary??"Fixed workload":undefined} limited={stats.checks?fmt(stats.reasons["rate-limited"]??0):undefined}>
       {panels}{!(challengeMode&&progression)&&planning}

@@ -6,6 +6,7 @@ const check:Check=(i,{stats})=>crawlPassed(i+1,stats);
 import type {RunDecision} from "../../../components/learning/completion";
 function tuning(retry:boolean):RunDecision{
   return {
+    describe:value=>retry?value+" allowed tries":value+" ms gap",
     label:retry?"How many tries should each job get, including the first?":"Choose the gap between visits to one host (ms).",
     options:retry?["1","2","3"]:["100","500","2000"],
     setting:retry?{kind:"queue",field:"maxAttempts"}:{kind:"scheduler",field:"gapMs"},
@@ -13,6 +14,7 @@ function tuning(retry:boolean):RunDecision{
       const r=summarize(stats.activity);
       return retry?Number(choice)>=2 && r.recovered:Number(choice)>=500 && !r.rushed;
     },
+    finished:stats=>stats.elapsedMs>=6000,
     feedback(stats){
       const r=summarize(stats.activity);
       if(r.rushed)return r.rushed+" visits started too close together. Increase the gap.";
@@ -25,14 +27,19 @@ function tuning(retry:boolean):RunDecision{
 export const learning=scenarios("web-crawler","Crawl monitor",[
   {id:"Discover",check:{
     decision:{
+      describe:value=>"From "+value,
       label:"Where should the crawler start? It can only follow outgoing links.",
       options:["blog.test/","docs.test/guide","docs.test/"],
       generate:key=>()=>({type:"visit",key,depth:0}),
       matches:(stats,choice)=>stats.activity.find(e=>e.action==="queued")?.key===choice &&
         stats.activity.filter(e=>e.action==="queued" && !e.parent).length===1,
+      finished:stats=>stats.elapsedMs>=6000,
       feedback(stats){
         const r=summarize(stats.activity);
-        return r.visited.size+" of 6 pages reached. Open Crawl monitor and look for a page that links to both sites.";
+        if(!r.visited.size)return "Check the path from the seed to the worker.";
+        const start=stats.activity.find(e=>e.action==="queued")?.key;
+        const children=stats.activity.filter(e=>e.action==="queued" && e.parent===start).map(e=>e.key);
+        return (children.length?"The first page led to "+children.join(", ")+". ":"")+"Which starting page links to both sites?";
       }
     },
     prompt:"Can one starting URL lead to several downloads?",

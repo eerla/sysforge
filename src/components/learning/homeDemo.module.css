@@ -86,3 +86,5 @@
   .node span,.metrics dt,.links{font-size:10.5px}
   .links{padding:0}
 }
+
+.top {flex-wrap:wrap}

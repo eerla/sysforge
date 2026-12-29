@@ -62,7 +62,7 @@ function SavedWorkspace({id,name,next}:{id:string;name:string;next:string}){
   </Link>;
 }
 
-export function LabMap(){
+export function LabMap({archive=false}:{archive?:boolean}){
   const {records,unavailable}=useHistory();
   const [expanded,setExpanded]=useState<string>();
   const beginner=pathStatus(records);
@@ -70,6 +70,10 @@ export function LabMap(){
   useEffect(()=>{
     function reveal(){
       const id=window.location.hash.slice(1);
+      if(!archive && ["intermediate","cases","previews","archive","chat-application","news-feed"].includes(id)){
+        window.location.replace("/archive#"+id);
+        return;
+      }
       const target=document.getElementById(id);
       if(!target)return;
       for(let panel=target.closest("details");panel;panel=panel.parentElement?.closest("details")??null) panel.open=true;
@@ -78,7 +82,7 @@ export function LabMap(){
     reveal();
     window.addEventListener("hashchange",reveal);
     return ()=>window.removeEventListener("hashchange",reveal);
-  },[]);
+  },[archive]);
   function row({id,name,goal,course,complete,count,next,href}:typeof beginner[number]|typeof more[number]){
       if(!course || !next) return null;
       const lab=labFor(id);
@@ -141,19 +145,10 @@ export function LabMap(){
         </div>
       </section>;
   }
-  return <div className={s.page}>
-    <h1>Practice labs</h1>
-    <div className={s.summary} role="status">
-      {beginner.length} labs · {total} missions · <strong>{beginner.reduce((sum,lab)=>sum+lab.count,0)} completed</strong>
-    </div>
-    <p>Start with URL Shortener. Select View missions to build with guidance, experiment freely in Sandbox or test a design against a Challenge.</p>
-    {unavailable && <p>Progress cannot be saved in this browser.</p>}
-    {beginner.map(row)}
-    <div className={s.extra}>
-      <Link href="/roadmap#concept-11">View the 10 planned concepts →</Link>
-    </div>
-    <details className={s.collection}>
-      <summary>Outside the beginner beta · Other labs and archive</summary>
+  if(archive)return <div className={s.page}>
+    <Link href="/practice">← Practice labs</Link>
+    <h1>Other labs and archive</h1>
+    <p>These materials are separate from the five guided labs and their progress.</p>
     <details id="intermediate" className={s.extra}>
       <summary>Intermediate labs · Chat Application and News Feed</summary>
       {more.map(row)}
@@ -177,6 +172,18 @@ export function LabMap(){
         {TRACKS.map(t=><Link key={t.id} href={"/tracks/"+t.id}>{t.title}</Link>)}
       </details>
     </details>
-    </details>
+  </div>;
+
+  return <div className={s.page}>
+    <h1>Practice labs</h1>
+    <div className={s.summary} role="status">
+      {beginner.length} labs · {total} missions · <strong>{beginner.reduce((sum,lab)=>sum+lab.count,0)} completed</strong>
+    </div>
+    <p>Start with URL Shortener. Select View missions to build with guidance, experiment freely in Sandbox or test a design against a Challenge.</p>
+    {unavailable && <p>Progress cannot be saved in this browser.</p>}
+    {beginner.map(row)}
+    <div className={s.extra}>
+      <Link href="/roadmap#concept-11">View the 10 planned concepts →</Link>
+    </div>
   </div>;
 }

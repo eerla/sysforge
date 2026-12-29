@@ -11,8 +11,8 @@ This five-phase plan governs guided credit in the 25 beginner missions. The arch
 | A | Critical | Shared participation and credit checks. Starter, saved layouts, blind Run, Sandbox and Challenge alone earn no guided credit. Keep existing progress. | Implemented |
 | B | Critical | Notification System retries and idempotency. Observe duplicate effects, configure the recipient, verify recovery and explain the result. Keep the outage in Sandbox. | Implemented |
 | C | High | Rate Limiter, Web Crawler and URL Shortener. Require a relevant decision and fresh evidence, including when a working layout already exists. | Implemented |
-| D | High | Review procedural missions across all five labs. Replace steps that can be followed without reasoning with small, meaningful decisions. Preserve direct experimentation. | Next |
-| E | Required | Run regression tests and a full beginner walkthrough. Check navigation, clarity, progress retention, alternate valid solutions and mode isolation. Record results and freeze the build for the study. | Pending |
+| D | High | Review procedural missions across all five labs. Replace steps that can be followed without reasoning with small, meaningful decisions. Preserve direct experimentation. | Implemented |
+| E | Required | Run regression tests and a full beginner walkthrough. Check navigation, clarity, progress retention, alternate valid solutions and mode isolation. Record results and freeze the build for the study. | [AI rehearsal complete](mission-validation.md). Feature freeze for pilot |
 
 At each handoff update this table and the [credit rules](product-guide.md#how-mission-credit-works). Test both the intended solution and attempts to bypass it. Record any open issues before advancing. Existing completion records remain valid.
 

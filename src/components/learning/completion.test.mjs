@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {assess,chooseDesign,predictRun,startRun,interpretRun} from "./completion.ts";
+import {assess,chooseDesign,inspectResult,predictRun,startRun,interpretRun} from "./completion.ts";
 import {initial} from "./course.ts";
 import {path} from "./path.ts";
 import {createSimulation} from "../../simulation/engine.ts";
@@ -37,7 +37,7 @@ for(const {id,course} of path)course.missions.forEach((m,stage)=>{
     const prediction=predictRun(old,m,m.check.predictions[0]);
     assert.equal(assess(course,prediction,c).attempt.evidence,undefined);
     const blind=startRun(prediction,m);
-    const choice={Fixed:"10",Bucket:"6",Rolling:"10",Discover:"docs.test/",Pace:"500",Retry:"2"}[m.id];
+    const choice={Burst:"10000",Fixed:"10",Bucket:"6",Rolling:"10",Discover:"docs.test/",Pace:"500",Retry:"2"}[m.id];
     if(choice){
       assert.equal(assess(course,blind,c).attempt.evidence,undefined);
       assert.equal(assess(course,chooseDesign(blind,m,choice),c).attempt.evidence,undefined);
@@ -56,7 +56,7 @@ for(const {id,course} of path)course.missions.forEach((m,stage)=>{
       result=assess(course,startRun(result,m),repaired);
       assert.match(result.attempt.evidence,/from 12 to 0/);
     }
-    const fix={Bucket:["quota",{burst:6}],Pace:["pace",{gapMs:500}],Retry:["jobs",{maxAttempts:2}]}[m.id];
+    const fix={Burst:["outbox",{entries:10000}],Bucket:["quota",{burst:6}],Pace:["pace",{gapMs:500}],Retry:["jobs",{maxAttempts:2}]}[m.id];
     if(fix){
       assert.equal(result.attempt.evidence,undefined);
       const nodes=spec.nodes.map(n=>n.id===fix[0]?{...n,config:{...n.config,...fix[1]}}:n);
@@ -120,4 +120,87 @@ test("a saved URL layout must identify a store reachable from visitors",()=>{
   assert.equal(course.hasPath(c,"other"),false);
   assert.ok(course.hasPath(c,"db"));
   assert.deepEqual(assess(course,initial(),c).done,[]);
+});
+
+for(const [id,stage,target] of [["notifications",0,"inbox"],["pastebin",0,"index"],["pastebin",2,"hot"]]){
+  test(id+" manual mission "+stage+" requires identifying the actual store",()=>{
+    const {course}=path.find(x=>x.id===id);
+    const m=course.missions[stage];
+    const [spec]=labs[id][stage];
+    const sim=createSimulation(spec,components);
+    let p=initial();
+    const send=(type,key,bytes)=>{
+      const request={type,key,value:"sample",bytes,ttlMs:5000};
+      const trace=sim.send(spec.nodes[0].id,request);
+      p=assess(course,p,{...spec,stage,stats:sim.snapshot(),guided:true},{request,trace});
+    };
+    if(id==="notifications")send("publish","one");
+    else{
+      send("create","small",100);
+      send("open","small");
+      if(stage===0)send("create","large",52428800);
+      else{
+        send("open","small");
+        assert.equal(p.inspection,undefined);
+        sim.advance(5000,false);
+        send("open","small");
+      }
+    }
+    assert.deepEqual(p.done,[]);
+    assert.equal(p.inspection?.node,target);
+    p=inspectResult(p,m,spec.nodes[0].id);
+    assert.equal(p.inspection.retry,true);
+    assert.deepEqual(p.done,[]);
+    assert.deepEqual(inspectResult(p,m,target).done,[m.id]);
+  });
+}
+
+test("database-only update exposes a stale read and requires verified recovery",()=>{
+  const {course}=path.find(x=>x.id==="url-shortener");
+  const graph={...urlShortener,nodes:[...urlShortener.nodes,{id:"memo",type:"cache"}],
+    edges:[...urlShortener.edges,["api","memo"]]};
+  const sim=createSimulation(graph,components);
+  let p=initial();
+  const send=(type,strategy,value)=>{
+    const request={type,key:"concert",value,strategy};
+    const trace=sim.send("fans",request);
+    p=assess(course,p,{...graph,stats:sim.snapshot(),stage:4,guided:true},{request,trace});
+    return trace.result.value;
+  };
+  const task=()=>course.nextTask({...graph,stats:sim.snapshot(),mission:"fresh",progress:p,
+    running:false,keys:["concert"],copies:sim.copies});
+  send("create",undefined,"old");
+  send("redirect");
+  assert.equal(task().alternative.action.strategy,"database");
+  send("update","database","new");
+  assert.equal(task().action.request,"redirect");
+  assert.equal(send("redirect"),"old");
+  assert.equal(task().action.request,"invalidate");
+  send("invalidate");
+  assert.deepEqual(p.done,[]);
+  assert.equal(send("redirect"),"new");
+  assert.deepEqual(p.done,["fresh"]);
+});
+
+test("changing a queue size retains the measured burst and requires a fresh result",()=>{
+  const {course}=path.find(x=>x.id==="notifications");
+  const m=course.missions[2];
+  let p=predictRun(initial(),m,"In the queue");
+  function burst(entries){
+    const nodes=notifications.nodes.map(n=>n.type==="queue"?{...n,config:{entries}}:n);
+    const sim=createSimulation({...notifications,nodes},components);
+    sim.setWorkload(1);
+    p=startRun(chooseDesign(p,m,String(entries)),m);
+    p=assess(course,p,{...notifications,nodes,stage:2,stats:sim.advance(14000),guided:true,tick:true});
+  }
+  burst(1000);
+  assert.equal(p.attempt.evidence,undefined);
+  const failed=p.attempt.last;
+  assert.match(failed,/1000 slots/);
+  burst(10000);
+  assert.equal(p.attempt.previous,failed);
+  assert.match(p.attempt.last,/10000 slots/);
+  assert.match(p.attempt.evidence,/21000 delivered/);
+  assert.deepEqual(p.done,[]);
+  assert.deepEqual(interpretRun(p,m,m.check.correct).done,["Burst"]);
 });

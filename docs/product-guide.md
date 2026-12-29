@@ -76,6 +76,13 @@ Only the active Guided Build mission earns new credit. Loading Starter, opening 
 - **URL Shortener** checks whether a wire finishes the route. An unrelated connection on a ready layout earns no credit. Changing missions clears temporary request evidence while retaining stored links and earned credit.
 - **Diagnosis** missions retain their prediction, evidence, diagnosis and recovery requirements. An attempt is temporary. Changing mode or replacing a design can start a new attempt.
 
+### Guided experiments across the five labs
+
+- **URL Shortener** lets you update only the database or invalidate the cached address too. Reopen the link to see what a visitor gets. If it is stale, remove the cached copy and verify the next lookup. Choose which app to take offline, and compare a read replica with dividing records into shards. The measured request paths determine credit.
+- **Pastebin** asks you to compare a paste you can reopen with a failed oversized write. Select the store that rejected the write on the canvas. For Shared deadlines, compare a warm read with the same ID after expiry. Identify the temporary store that served the earlier hit.
+- **Rate Limiter and Web Crawler** retain the last measured result when you try another setting in the same mission. Compare approvals and peak traffic, or reachable pages, spacing and retries. The Decisions and Crawl monitor panels show individual events.
+- **Notification System** asks you to locate the actual inbox write after publishing. Acceptance only proves storage. In Buffering choose the queue size, compare the peak and unfinished work and explain what buffering changes. Consumer capacity requires observing the backlog before verifying recovery.
+
 In Notification System mission 5, predict what happens after a lost confirmation. Run with no recipient check and follow one notification into the inbox twice. Use **Back** and **Step** to inspect the lost reply. On the recipient, select **Attempt ID** or **Notification ID** and choose **Run again**. Attempt IDs change on retry. A stable notification ID lets the recipient acknowledge a repeat without adding another copy. The starter campaign produces 12 extra copies without protection and zero with a stable key. Both guided runs have 12,000 confirmations. The first produces 12,012 inbox copies, the protected run 12,000. The worker stays online. For a combined test with an outage, temporary errors and permanent failures, switch to **Sandbox** and choose **Worker failure**.
 
 Credit requires an observed duplicate in a timed run without a check, a successful protected run, and an explanation. Sandbox and manual messages are for exploration. The recipient models an atomic inbox write and key record shared by workers for one run. It does not model persistence across recipient restarts or key expiration.
@@ -161,3 +168,9 @@ On [Labs](http://localhost:3000/practice), select **View missions → Practice i
 The roadmap offers **Continue learning** once you have a nonempty beginner draft. **Replay** means the mission is already credited and the new attempt can start with a fresh prediction.
 
 Use the same browser profile, host and port to return. Private browsing, cleared site data or blocked local storage can remove or prevent saved work. Use example data only. A different browser profile or port has its own progress.
+
+## Validation build adjustments
+
+- In URL Shortener, Find the limit shows total system cost beside the capacity input and after recovery. The comparison changes only the diagnosed component's capacity. Units represent relative capacity, not currency. Use Sandbox Compare for different architectures.
+- In Rate Limiter, select an application server and change Request counter in the inspector. This replaces one wire without deleting either node. Disconnect remains available. Rerun and compare the counters used by both servers.
+- In Pastebin, the editor shows the latest HTTP result. The toolbar keeps the failure total since reset. After a successful manual request, earlier failures are labeled separately. Resetting a run clears its counters.

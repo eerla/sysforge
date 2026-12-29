@@ -86,7 +86,7 @@ export function LinkConsole({lesson,firstRequest,stats,sources,send,inspect,copi
   function move(i:number,auto=false) {
     seek(i);play(auto);highlight(steps[i]);
   }
-  function submit(type:string, selected=code, guidedValue?:string) {
+  function submit(type:string, selected=code, guidedValue?:string,guidedStrategy="invalidate") {
     setConfirm("");
     const write=type==="create" || type==="update";
     if(write && !valid(guidedValue??destination)) return warn("Enter a complete http or https address without credentials.");
@@ -99,7 +99,7 @@ export function LinkConsole({lesson,firstRequest,stats,sources,send,inspect,copi
       }
     }
     if(!/^[a-zA-Z0-9_-]{1,48}$/.test(key)) return warn("Use a code with 1–48 letters, numbers, underscores or dashes.");
-    const trace=withResponses(send(lesson?sources[0]:origin,{type,key,strategy:lesson?"invalidate":strategy,value:write?(guidedValue??destination).trim():undefined}));
+    const trace=withResponses(send(lesson?sources[0]:origin,{type,key,strategy:lesson?guidedStrategy:strategy,value:write?(guidedValue??destination).trim():undefined}));
     if(type==="create" && trace.result?.ok){
       remember([key,...created.filter(k=>k!==key)]);
       setAlias("");
@@ -127,7 +127,7 @@ export function LinkConsole({lesson,firstRequest,stats,sources,send,inspect,copi
     const serving=steps.find(h=>h.kind==="app")?.node;
     const explanation=last?.type==="redirect"?
       [serving && display(serving),hit?"Cache hit · skipped the database":read && display(read.node),cacheRead&&!hit?"Cache miss":"",last?.trace.elapsedMs+" ms"].filter(Boolean).join(" · "):
-      last?.type==="create"?"Saved sf.test/"+code:last?.type==="update"?"Saved new address · cache invalidated":"Cached copy cleared";
+      last?.type==="create"?"Saved sf.test/"+code:last?.type==="update"?(mismatch?"Database updated. Cached address unchanged.":"New address saved."):"Cached copy cleared";
     return <section className={s.task} aria-label="Guided action">
       {replaying?<div>
         <strong>sf.test/{code} · {last.type==="redirect"?"Follow the lookup":"Follow the change"}</strong>
@@ -144,7 +144,12 @@ export function LinkConsole({lesson,firstRequest,stats,sources,send,inspect,copi
           <button onClick={()=>move(steps.length-1)}>Show result</button>
         </>:<>
           {active && <button onClick={()=>move(0,true)}>Replay</button>}
-          <button className={s.main} draggable={"add" in action}
+          {task.alternative && <button onClick={()=>{
+            const other=task.alternative!.action;
+            if("request" in other)submit(other.request,other.key,other.value,other.strategy);
+            else act(other);
+          }}>{task.alternative.label}</button>}
+          <button className={task.alternative?undefined:s.main} draggable={"add" in action}
             onDragStart={event=>{if("add" in action)event.dataTransfer.setData("application/sysforge",action.add)}}
             onClick={()=>{
             if("request" in action)submit(action.request,action.key,action.value);

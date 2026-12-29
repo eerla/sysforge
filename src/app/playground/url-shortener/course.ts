@@ -125,14 +125,34 @@ export const course:Course={
     if(event?.trace.result?.ok){
       const {request:{type,key},trace:{steps,result}}=event;
       if(type==="create") facts.created=key;
+      if(type==="update" && event.request.strategy==="database"){
+        const warm=steps[0].storage?.some(r=>r.kind==="cache" && r.value!==undefined && r.value!==event.request.value);
+        if(warm){
+          facts.pendingChange=key;
+          facts.newAddress=event.request.value!;
+          delete facts.staleRead;
+          delete facts.changed;
+        }
+      }
+      if(type==="invalidate" && facts.pendingChange===key && steps.some(h=>h.kind==="cache" && h.action==="invalidated")){
+        facts.changed=key;
+        facts.destination=facts.newAddress;
+        delete facts.pendingChange;
+        delete facts.staleRead;
+      }
       if(type==="update" && steps.some(h=>h.kind==="cache" && h.action==="invalidated")){
         const old=steps[0].storage?.find(r=>r.kind==="cache" && r.value!==undefined);
         if(old && old.value!==event.request.value){
+          delete facts.pendingChange;
+          delete facts.staleRead;
           facts.changed=key;
           facts.destination=event.request.value!;
         }
       }
       if(type==="redirect"){
+        if(facts.pendingChange===key && result.value!==facts.newAddress && steps.some(h=>h.kind==="cache" && h.action==="hit")){
+          facts.staleRead=key;
+        }
         const hit=steps.find(h=>h.kind==="database"&&h.action==="hit");
         if(hit){
           const root=c.nodes.find(n=>n.pair&&(n.id===hit.node||n.pair.peer===hit.node));

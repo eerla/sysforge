@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useState,type ReactNode} from "react";
 import {Boxes, Compass, Trophy} from "lucide-react";
 import type {Course} from "./course";
 import s from "./mode.module.css";
@@ -22,7 +22,8 @@ export function WorkspaceMode({mode,switchTo,course,mission,choose,completed,loc
   </div>;
 }
 
-export function Repair({id,capacity,running,apply,pause}:{
+export function Repair({id,capacity,running,apply,pause,preview}:{
+  preview?:(rate:number)=>ReactNode;
   id:string;capacity:number;running:boolean;apply:(n:number)=>void;pause:()=>void
 }){
   const [rate,setRate]=useState(String(capacity));
@@ -34,5 +35,6 @@ export function Repair({id,capacity,running,apply,pause}:{
       <input type="number" min={1} required disabled={running} value={rate} onChange={e=>setRate(e.target.value)}/>
     </label>
     <button type="submit">{running?"Pause":"Apply and run"}</button>
+    {preview?.(Number(rate))}
   </form>;
 }

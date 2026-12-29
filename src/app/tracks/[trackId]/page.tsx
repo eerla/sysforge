@@ -1,3 +1,4 @@
+import {pageInfo} from "@/app/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -38,4 +39,11 @@ export default async function TrackPage({ params }: { params: Promise<{ trackId:
       </section>
     </div>
   );
+}
+
+export async function generateMetadata({params}: {params: Promise<{trackId: string}>}) {
+  const {trackId} = await params;
+  const entry = getTrackById(trackId);
+  if (!entry) notFound();
+  return pageInfo(`/tracks/${trackId}`, entry.title, entry.description, false);
 }

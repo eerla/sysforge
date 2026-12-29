@@ -1,8 +1,14 @@
 import {scenarios} from "../../../components/learning/scenarios.ts";
 type Check=Parameters<typeof scenarios>[3];
 import {deliveryReport} from "../../../simulation/deliveryReport.ts";
-const check:Check=(i,{stats},_,event)=>{
-  if(!i) return event?.request.type==="publish" && !!event.trace.result?.ok;
+const check:Check=(i,{stats},facts,event)=>{
+  if(!i){
+    if(event?.request.type!=="publish" || !event.trace.result?.ok)return false;
+    const store=event.trace.steps.find(h=>h.kind==="database" && h.action==="put");
+    if(!store)return false;
+    facts.inspectNode=store.node;
+    return true;
+  }
   const r=deliveryReport(stats,i===4?4:i-1);
   if(i===1 && Object.values(stats.metrics).some(m=>m.broker?.inbox.length)) return true;
   return r.done&&!r.issues.length;
@@ -10,7 +16,8 @@ const check:Check=(i,{stats},_,event)=>{
 
 export const learning=scenarios("notifications","Messages",[
   {id:"Intake",startInPanel:true,title:"Acceptance",concept:"lessonIntake",
-    goal:"Publish a message and find its record in the inbox.",
+    inspectResult:{question:"Accepted. Which component wrote the message?",hint:"Follow the write in the replay. Who keeps the record after the server replies?"},
+    goal:"Publish a message. What does acceptance actually guarantee?",
     hints:["Who accepted the message?","Look for a record in the database inspector.","Choose Starter, Publish and select inbox. Follow the replay to the write."],
     lesson:"Your message is stored. Delivery still needs a worker."},
   {id:"Delivery",check:{
@@ -30,11 +37,23 @@ export const learning=scenarios("notifications","Messages",[
     hints:["Compare acceptance with receipt.","Time only moves during Run or Advance. Watch the worker take a message.","Under Try one message, Publish and advance 25 ms twice. Reset before a timed run."],
     lesson:"The worker delivered the message after acceptance."},
   {id:"Burst",check:{
+    decision:{
+      describe:value=>value+" slots",
+      label:"Workers keep delivering during the spike. How many queue slots will you reserve?",
+      options:["1000","5000","10000"],
+      setting:{kind:"queue",field:"entries"},
+      finished:stats=>deliveryReport(stats,1).done,
+      matches:stats=>!deliveryReport(stats,1).issues.length,
+      feedback(stats){
+        const r=deliveryReport(stats,1);
+        return stats.failures?stats.failures+" rejected. Compare the peak waiting line with the slots available.":r.issues[0]??"Check the queue size.";
+      }
+    },
     prompt:"During the spike, where will work wait if workers fall behind?",
     predictions:["In the queue","At the recipient","Nowhere"],
     evidence:stats=>{
       const r=deliveryReport(stats,1);
-      return r.peak+" peak ready · "+r.remaining+" unfinished · "+r.delivered+" delivered";
+      return stats.failures+" rejected, "+r.peak+" peak ready · "+r.remaining+" unfinished · "+r.delivered+" delivered";
     },
     question:"What does a larger buffer change during a burst?",
     answers:["How much work can wait","How quickly each worker delivers"],correct:0,
@@ -45,6 +64,7 @@ export const learning=scenarios("notifications","Messages",[
     lesson:"The queue held the burst while workers caught up."},
   {id:"Consumers",title:"Consumer capacity",concept:"lessonConsumers",
     trial:{
+      requireFault:"Your workers already keep up. Use Starter or reduce worker capacity to observe a backlog before repairing it.",
       target:"worker",locate:"Which component takes messages off the queue and delivers them?",
       prompt:"At quarter speed, how many of the 12,000 messages will reach recipients by 14 seconds?",
       prediction:["All","Some","None"],

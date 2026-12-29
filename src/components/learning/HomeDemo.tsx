@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect, useState} from "react";
+import {measureAction} from "./analytics";
 import Link from "next/link";
 import {ArrowRight, CirclePlay, Database, RotateCcw, Server, Users, X} from "lucide-react";
 import {advance, recovered, startDemo, surge, upgrade, type Demo, type Move} from "@/simulation/homeDemo";
@@ -16,13 +17,21 @@ function explain({frame:f,remaining,before}:Demo){
     return "The faster app is working through the backlog while new clicks arrive.";
   }
   if(f.config.rate!==surge)return "Visitors click /summer for concert tickets. What if the link goes viral?";
-  if(f.config.db===upgrade)return "The faster database still waits for the app. The line is growing in front of the app server.";
-  if(remaining)return "Watch the waiting clicks. Where does the line grow?";
+  if(f.config.db===upgrade)return "The faster database still waits for the app. Try upgrading the app next.";
+  if(remaining)return "A queue forms when clicks arrive faster than they can be handled. Where is it growing?";
   return "Compare incoming clicks with each capacity. Which upgrade will clear the line?";
 }
 
 export function HomeDemo(){
   const [session,setSession]=useState(startDemo);
+  const [paused,setPaused]=useState(false);
+  useEffect(()=>{
+    const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update=()=>{if(motion.matches)setPaused(true)};
+    update();
+    motion.addEventListener("change",update);
+    return ()=>motion.removeEventListener("change",update);
+  },[]);
   const [video,setVideo]=useState(false);
   const {run,demo}=session;
   const {frame:f,before,remaining}=demo;
@@ -33,12 +42,17 @@ export function HomeDemo(){
   const state=done?"Recovered":!started?"Healthy":before?"Catching up":"Overloaded";
 
   useEffect(()=>{
-    if(video || !remaining)return;
+    if(video || paused || !remaining)return;
     const timer=setTimeout(()=>setSession({run,demo:advance(run,demo)}),850);
     return ()=>clearTimeout(timer);
-  },[run,demo,remaining,video]);
+  },[run,demo,remaining,video,paused]);
+
+  useEffect(()=>{
+    if(done)measureAction({name:"demo_recovered"});
+  },[done]);
 
   function act(move:Move){
+    if(move==="surge")measureAction({name:"demo_surge_clicked"});
     setSession({run,demo:advance(run,demo,move)});
   }
 
@@ -52,11 +66,15 @@ export function HomeDemo(){
     {video?<Walkthrough/>:<div className={s.demo} data-busy={waiting>0}>
       <div className={s.top}>
         <strong>Try a traffic spike</strong>
+        <div className="flex flex-wrap items-center gap-3">
+          {paused && remaining>0 && <button className={s.reset} onClick={()=>setSession({run,demo:advance(run,demo)})}>Step 1s</button>}
+          {(paused || remaining>0) && !done && <button className={s.reset} onClick={()=>setPaused(!paused)}>{paused?"Auto-play":"Pause"}</button>}
         <button className={s.reset} disabled={!started} onClick={()=>setSession(startDemo())}>
           <RotateCcw size={14}/> Reset
         </button>
+        </div>
       </div>
-      <div className={s.flow} data-moving={!!remaining}>
+      <div className={s.flow} data-moving={!!remaining && !paused}>
         {nodes.map(({name,Icon,rate,queue},i)=>
           <div className={s.node} key={name} data-queued={queue>0}>
             <Icon aria-hidden size={22}/>
@@ -83,7 +101,7 @@ export function HomeDemo(){
       </div>
       <div className={s.actions}>
         {!started?<button className={s.main} onClick={()=>act("surge")}>Increase traffic to {fmt(surge)}/s <ArrowRight size={16}/></button>
-          :done?<Link className={s.main} href="/playground/url-shortener?mission=wire&from=demo">Build your own URL shortener <ArrowRight size={16}/></Link>
+          :done?<Link onClick={()=>measureAction({name:"demo_cta_clicked"})} className={s.main} href="/playground/url-shortener?mission=wire&from=demo">Build your own URL shortener <ArrowRight size={16}/></Link>
           :before?<span>Clearing the queue…</span>
           :<>
             <button disabled={!!remaining} onClick={()=>act("app")}>Upgrade app</button>
