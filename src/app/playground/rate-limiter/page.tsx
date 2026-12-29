@@ -100,7 +100,7 @@ function Panel({guided,stats,profile,sources,running,send,elapse,highlight,revis
     {log.routes.length>0 && <small>Checked by · {log.routes.map(r=>r.apps.join(" + ")+" → "+r.node).join("   |   ")}</small>}
     <p className={s.goal} data-review={report.done&&!report.passed} role="status">
       {manual?"Manual exploration · Reset run for a clean timed attempt.":report.done?
-        report.passed?"Goal met · "+quotaGoals[profile]:guided && !report.errors?"Review run · Compare the allowance and busiest second with your goal. Get a hint if needed.":"Review run · "+report.feedback:
+        report.passed?(guided?"Run complete · ":"Goal met · ")+quotaGoals[profile]:guided && !report.errors?"Review run · Compare the allowance and busiest second with your goal. Get a hint if needed.":"Review run · "+report.feedback:
         guided && profile===3?"Goal · Both apps active, 30 of 60 allowed, peak at most 10/s.":"Goal · "+quotaGoals[profile]}
     </p>
     <details open={guided&&profile===1}>

@@ -2,6 +2,20 @@
 
 [Release status](README.md) · [Current learning path](curriculum-blueprint.md) · [Original build order and scenario ideas](archive/playground-todo.md)
 
+## Mission completion plan
+
+This five-phase plan governs guided credit in the 25 beginner missions. The archived workspace phases and the three product layers are separate. Keep new content on hold.
+
+| Phase | Priority | Scope and exit check | Status |
+| --- | --- | --- | --- |
+| A | Critical | Shared participation and credit checks. Starter, saved layouts, blind Run, Sandbox and Challenge alone earn no guided credit. Keep existing progress. | Implemented |
+| B | Critical | Notification System retries and idempotency. Observe duplicate effects, configure the recipient, verify recovery and explain the result. Keep the outage in Sandbox. | Implemented |
+| C | High | Rate Limiter, Web Crawler and URL Shortener. Require a relevant decision and fresh evidence, including when a working layout already exists. | Implemented |
+| D | High | Review procedural missions across all five labs. Replace steps that can be followed without reasoning with small, meaningful decisions. Preserve direct experimentation. | Next |
+| E | Required | Run regression tests and a full beginner walkthrough. Check navigation, clarity, progress retention, alternate valid solutions and mode isolation. Record results and freeze the build for the study. | Pending |
+
+At each handoff update this table and the [credit rules](product-guide.md#how-mission-credit-works). Test both the intended solution and attempts to bypass it. Record any open issues before advancing. Existing completion records remain valid.
+
 ## Frozen baseline
 
 - Five beginner labs with 25 guided missions, Sandbox and five [fixed engineering tests](product-guide.md#challenge).
@@ -9,7 +23,7 @@
 - The Labs redesign has one expanded card at a time. Guided missions, independent practice and optional resources have separate sections. Browser checks covered saved progress, switching cards at phone width and the old Level 1 bookmark.
 - Selected missions support prediction, diagnosis and verified recovery. Shared tools include component guides, a live inspector, comparison, capacity planning and saved layouts. See [feature availability](product-guide.md) for differences across systems.
 
-## Next milestone · real learners
+## After Phase E · real learners
 
 1. Run one moderated pilot using the [protocol](beginner-usability.md) and [task cards](beginner-task-cards.md). Keep the pilot separate from the five scored participants.
 2. Observe five fresh beginners on the same build. Use a copy of the [scorecard](beginner-scorecard.csv). Check whether they can distinguish guided progress from a saved draft and support their diagnosis with measurements.

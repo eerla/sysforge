@@ -78,6 +78,7 @@ test("slow workers require actual connected capacity",()=>{
 
 test("worker outage retries interrupted work, suppresses duplicates and quarantines poison messages",()=>{
   const sim=setup(3);
+  sim.setReceiverKey("message");
   const stopped=sim.advance(3050);
   assert.equal(stopped.metrics.sender.online,false);
   assert.ok(check(stopped).waiting>0);
@@ -125,4 +126,51 @@ test("removing a queue accounts for its leased and waiting messages exactly once
   assert.equal(after.remaining,0);
   assert.equal(after.dead,before.remaining);
   assert.equal(after.delivered,before.delivered);
+});
+
+test("lost replies produce real inbox copies until a stable key is used",()=>{
+  for(const policy of ["none","attempt","message"]){
+    const sim=setup(3);
+    if(policy!=="none")sim.setReceiverKey(policy);
+    const stats=sim.advance(14000);
+    const r=deliveryReport(stats,3);
+    const safe=policy==="message";
+    assert.equal(stats.receiverKey,policy);
+    assert.equal(r.duplicateDeliveries,safe?0:12);
+    assert.equal(r.receipts,safe?11988:12000);
+    assert.equal(r.duplicateCount,safe?12:0);
+    assert.equal(r.example.id,"events-500");
+    assert.ok(r.example.firstMs<r.example.retryMs);
+    assert.equal(r.example.blocked,safe);
+    assert.equal(r.issues.length===0,safe);
+    const manual=setup(3);
+    manual.setReceiverKey(policy);
+    send(manual,"lost-ack");
+    const inbox=manual.advance(1000,false).metrics.outbox.broker.inbox;
+    assert.deepEqual(inbox.map(x=>x.key),safe?["sample"]:["sample","sample"]);
+  }
+});
+
+test("guided retry replay isolates lost replies and shows the actual recipient decision",()=>{
+  for(const policy of ["none","attempt","message"]){
+    const sim=setup(4);
+    sim.setReceiverKey(policy);
+    const early=deliveryReport(sim.advance(600),4);
+    assert.equal(early.example.retryId,undefined);
+    const stats=sim.advance(13400);
+    const r=deliveryReport(stats,4);
+    assert.equal(stats.outageTarget,undefined);
+    assert.equal(r.dead,0);
+    assert.equal(r.delivered,12000);
+    assert.equal(r.retrying,12);
+    assert.equal(r.example.worker,"sender");
+    assert.equal(r.example.retryWorker,"sender");
+    assert.equal(r.example.id,early.example.id);
+    assert.equal(r.example.attemptId,early.example.attemptId);
+    assert.ok(r.example.retryId);
+    assert.notEqual(r.example.attemptId,r.example.retryId);
+    assert.equal(r.example.blocked,policy==="message");
+    assert.equal(r.receipts,policy==="message"?12000:12012);
+    assert.equal(r.issues.length===0,policy==="message");
+  }
 });

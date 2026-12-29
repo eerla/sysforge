@@ -18,7 +18,11 @@ import {ReviewConcepts} from "../learning/PracticeLinks";
 import {MissionCard,MissionTools} from "./GuidedWorkspace";
 import {LearningBar} from "../learning/LearningBar";
 import {guidedNames} from "../learning/guidedNames";
-import {initial,type Course,type Task,type GuideAction,type Attempt} from "../learning/course";
+import {assess,chooseDesign,interpretRun,predictRun,startRun} from "../learning/completion";
+import {RetryExperiment,ReceiverChoice,DeliveryReplay} from "../learning/RetryExperiment";
+import type {ReceiverKey} from "@/simulation/broker";
+import {RunCheckPanel} from "../learning/RunCheckPanel";
+import {initial,type Progress,type Course,type Task,type GuideAction,type Attempt} from "../learning/course";
 import {diagnoseComponent,measure,identified,respondToTrial,diagnose,type Diagnosis} from "../learning/diagnosis";
 import { useEffect, useEffectEvent, useRef, useState, type ComponentType } from "react";
 import {
@@ -187,7 +191,7 @@ type Props=Workspace & {
   architectureFirst?:boolean;
   course?:Course;
   resilience?:boolean; siblings:{href:string;label:string}[];
-  progression?:{note:string;steps:{title:string;detail:string;profile:number;workspace?:Workspace}[]};
+  progression?:{note:string;steps:{title:string;detail:string;profile:number;guidedProfile?:number;workspace?:Workspace}[]};
 };
 export function Playground(props:Props) {
   // A fresh navigation must resolve the requested mission before autosave writes
@@ -205,6 +209,7 @@ function Editor(props:Props) {
   const [drawer,setDrawer]=useState<Tool>();
   const [guided,setGuided]=useState(!!course);
   const [lesson,choose]=useState(0);
+  const [wireFeedback,setWireFeedback]=useState("");
   const [progress,update]=useState(initial);
   const {records,unavailable}=useHistory(course?.id,progress.done);
   const earned=course?.missions.filter(m=>records[course.id]?.includes(m.id)).map(m=>m.id)??[];
@@ -213,7 +218,7 @@ function Editor(props:Props) {
     if(progression){switchStep(i);return}
     if(i!==lesson){
       if(course?.missions[i].exercise) run(false);
-      update(old=>({...old,diagnosis:undefined}));
+      update(old=>({...old,facts:{},attempt:undefined,diagnosis:undefined}));
     }
     if(studio && i!==lesson){
       setDrawer(undefined);
@@ -228,9 +233,9 @@ function Editor(props:Props) {
   const exercise=active?.exercise;
   const diagnosis=progress.diagnosis;
   const trial=active?.trial;
-  const diagnosing=!!(studio && diagnosis && (trial?diagnosis.evidence && !identified(diagnosis,trial):
+  const diagnosing=!!(studio && diagnosis && (trial?diagnosis.evidence && (!trial.requireFault || diagnosis.faultSeen) && !identified(diagnosis,trial):
     exercise && diagnosis.incident && diagnosis.answer!==diagnosis.incident.id));
-  const blocked=trial?(!diagnosis || (!!diagnosis.evidence && !identified(diagnosis,trial))):
+  const blocked=trial?(!diagnosis || (!!diagnosis.evidence && (!trial.requireFault || diagnosis.faultSeen) && !identified(diagnosis,trial))):
     !!exercise && (!diagnosis || (!!diagnosis.incident && diagnosis.answer!==diagnosis.incident.id));
   const [challengeMode,setChallengeMode]=useState(false);
   const lab=labFor(course?.id);
@@ -259,6 +264,7 @@ function Editor(props:Props) {
   const [stats,show]=useState(()=>engine.snapshot());
   const [moving,animate]=useState<string[]>([]);
   const [running,run]=useState(false);
+  const [receiverKey,setReceiverKey]=useState<ReceiverKey>("none");
   const [profile,setProfile]=useState(0);
   const [fromDemo,setFromDemo]=useState(false);
   const [firstJourney,setFirstJourney]=useState(false);
@@ -287,17 +293,18 @@ function Editor(props:Props) {
   const view=attempt?.stats??stats;
   const metrics=view.metrics[chosen];
   const kinds=guided && course && !progression ? c.available.filter(kind=>course.missions.slice(0,mission+1).some(m=>m.add?.includes(kind)) || boxes.some(b=>b.data.spec.type===kind)) : c.available;
-  function observe(d:Design,snapshot:Stats,event?:Attempt,reset=false,stage=mission,tick=false,retry=false){
-    if(!course||challengeMode&&progression) return;
+  function observe(d:Design,snapshot:Stats,event?:Attempt,reset=false,stage=mission,tick=false,retry=false,connected=false){
+    if(!course || (lab && (!guided || challengeMode)))return;
     const context={...graph(d),stats:snapshot,stage,guided,tick};
+    const evaluate=(p:Progress)=>lab?assess(course,p,context,event,connected):course.observe(p,context,event);
     update(old=>{
       if(reset && progression){
         const done=stage===mission?old.done.filter(id=>id!==course.missions[stage].id):old.done;
         const attempt=retry && trial?old.diagnosis:undefined;
-        return course.observe({done,facts:{},diagnosis:attempt?.recovered?
-          {...attempt,recovered:false,passed:false,latest:attempt.evidence}:attempt},context,event);
+        return evaluate({done,facts:{},attempt:retry?old.attempt:undefined,diagnosis:attempt?.recovered?
+          {...attempt,recovered:false,passed:false,latest:attempt.evidence}:attempt});
       }
-      const next=course.observe(reset?initial():old,context,event);
+      const next=evaluate(reset?initial():old);
       const d=next.diagnosis;
       if(!exercise || !d || d.recovered) return next;
       if(d.incident && !snapshot.metrics[d.incident.id]) return {...next,diagnosis:undefined};
@@ -306,8 +313,8 @@ function Editor(props:Props) {
   }
   const onTick=useEffectEvent((next:Stats)=>{
     if(!course || !active || !exercise || !diagnosis || diagnosis.recovered) return observe(design,next,undefined,false,mission,true);
-    const context={...graph(design),stats:next,stage:mission};
-    const measured=measure(course.observe(progress,context),context,active.id,exercise);
+    const context={...graph(design),stats:next,stage:mission,guided,tick:true};
+    const measured=measure(assess(course,progress,context),context,active.id,exercise);
     if((!diagnosis.incident && measured.diagnosis?.incident) || measured.diagnosis?.recovered){
       run(false);
       if(studio) setDrawer(undefined);
@@ -368,11 +375,15 @@ function Editor(props:Props) {
       if(replace){
         const fresh=createSimulation({...challenge,...graph(d)},components);
         fresh.setWorkload(nextProfile);
+        if(challenge.workloads?.[nextProfile-1]?.receiverKey){
+          if(retry && (!guided || progress.attempt?.baseline))fresh.setReceiverKey(receiverKey);
+          else setReceiverKey("none");
+        }
         setProfile(nextProfile);
         restart(s=>s+1); setEngine(fresh);
         const snapshot=fresh.snapshot();
         show(snapshot); if(!challenge.id.endsWith("-challenge"))observe(d,snapshot,undefined,true,stage,false,retry); run(false); pick(""); fit(d.boxes);
-      } else {const next=engine.edit(graph(d));show(next);observe(d,next)}
+      } else {const next=engine.edit(graph(d));show(next);observe(d,next,undefined,false,stage,false,false,d.wires.length>wires.length && !course?.hasPath?.(context))}
       if(replace || d.boxes.length!==boxes.length)rememberPositions(undefined);
       highlight(undefined); setDesign(d); say(""); animate([]); revise(r=>r+1);
       if(studio) setUndo(undefined);
@@ -499,6 +510,7 @@ function Editor(props:Props) {
   const repairing=!!(trial && diagnosis ? identified(diagnosis,trial) : diagnosis?.incident && diagnosis.answer===diagnosis.incident.id);
   const build=!running && pathStep && (mission<2 || !("ready" in pathStep)) ? pathStep : undefined;
   const guidedLoad=!!(exercise && pathStep && "ready" in pathStep && profile===0);
+  const verifyWire=!!(build && "ready" in build && active?.requiresConnection && !passed && !earned.includes(active.id));
   const creating=build && "ready" in build && mission===1;
   const source=context.nodes.find(n=>n.type==="traffic");
   const suggested=studio && guided && ready && mission>=3 && active
@@ -553,6 +565,7 @@ function Editor(props:Props) {
   function guidedStarter(space:Workspace,index:number,inGuide=guided){
     const layout=starter(space);
     const wire=inGuide && course?.missions[index].trial?.disconnect;
+    if(inGuide && course?.missions[index].requiresConnection) layout.wires=layout.wires.slice(0,-1);
     if(wire) layout.wires=layout.wires.filter(([a,b])=>a!==wire[0]||b!==wire[1]);
     return layout;
   }
@@ -573,7 +586,8 @@ function Editor(props:Props) {
       try{layout??=readLayout(scenarioKey(course.id,id))}catch{ /* Ignore invalid drafts. */ }
     }
     const fallback=opening && !index&&!testing?{boxes:[],wires:[]}:guidedStarter(next,index,initialGuide??guided);
-    const apply=(d:Design)=>change(d,true,target.profile,next.challenge,index,false,true);
+    const load=(initialGuide??guided) && !testing ? target.guidedProfile??target.profile : target.profile;
+    const apply=(d:Design)=>change(d,true,load,next.challenge,index,false,true);
     const restored=layout && apply(layout);
     if(!restored && !apply(fallback)) return;
     if(modes){toggleTools(false);pick("");highlight(undefined)}
@@ -733,6 +747,23 @@ function Editor(props:Props) {
     path.push(next);
   }
   const replayStatus=hop && <>{hop.from ? hop.from+" → " : ""}{hop.node} · {hop.failure ? hop.status ?? "Request failed" : ((hop.kind==="object" || hop.kind==="cache" || hop.kind==="database" ? hop.kind+" " : "")+hop.action)} · {hop.ms} ms{hop.explanation && <div>{hop.explanation}</div>}</>;
+  const decision=active?.check?.decision;
+  function applyDecision(choice:string){
+    if(!active || !decision || running)return;
+    const field=decision.setting;
+    if(field){
+      const targets=boxes.filter(b=>b.data.spec.type===field.kind && wires.some(([,id])=>id===b.id));
+      if(!targets.length){say("Connect the "+components[field.kind].label.toLowerCase()+" or load Starter first.");return}
+      const next=boxes.map(b=>{
+        const spec=b.data.spec;
+        if(!targets.includes(b))return b;
+        const config={...spec.config,[field.field]:Number(choice)};
+        return {...b,data:{spec:{...spec,config}}};
+      });
+      if(!change({...design,boxes:next}))return;
+    }
+    update(old=>chooseDesign(old,active,choice));
+  }
   const controls=challengeMode?<>
     <button className={s.run} disabled={!!test.blocked} onClick={()=>{
       say("");
@@ -744,7 +775,16 @@ function Editor(props:Props) {
         <button onClick={()=>change(design,true)} title="Keep layout and reset simulation"><RotateCcw size={14}/> Reset run</button>
         <button className={s.run} disabled={!hasSource || (blocked&&!running)} onClick={()=>{
           if(progression&&!running) reveal(true);
-          if(finished){if(change(design,true,profile,c,mission,true)) run(true);return}
+          const seed=decision?.generate && progress.attempt?.choice;
+          if(finished || (seed && !stats.elapsedMs)){
+            const workload=seed && decision?.generate?{...c,generate:decision.generate(seed)}:c;
+            if(change(design,true,profile,workload,mission,true)){
+              if(active?.check)update(old=>startRun(old,active));
+              run(true);
+            }
+            return;
+          }
+          if(!running && active?.check && !stats.elapsedMs)update(old=>startRun(old,active));
           highlight(undefined);say("");revise(r=>r+1);run(!running)
         }}>{running?<Pause size={15}/>:<Play size={15}/>}{running?"Pause":finished?"Run again":"Run"}</button>
         {c.costs&&<Budget nodes={graph(design).nodes} limit={budget} setLimit={setBudget}
@@ -758,12 +798,15 @@ function Editor(props:Props) {
   }
   function switchMode(mode:Mode){
     if(challengeMode)test.stop();
+    if(lab)update(old=>({...initial(),done:old.done}));
     if(progression && brief){
       if(mode==="challenge"){
         setReturnStep(step);
         switchStep(brief.stage,false,true);
       }else if(challengeMode){
         switchStep(returnStep,mode==="guided");
+      }else if(progression.steps[step].guidedProfile!==undefined){
+        switchStep(step,mode==="guided");
       }else if(trial || course?.missions[step].trial){
         update(old=>({...old,diagnosis:old.diagnosis?.recovered?old.diagnosis:undefined}));
       }
@@ -820,6 +863,7 @@ function Editor(props:Props) {
         if(!studio && !schedule && !trial) requestAnimationFrame(()=>canvas.current?.scrollIntoView({block:"center"}));
         const snapshot=engine.snapshot();
         show(snapshot);
+        if(active?.check?.manual && request.type==="publish" && trace.result?.ok)update(old=>startRun(old,active));
         observe(design,snapshot,{trace,request});
         return trace;
       }}/>}
@@ -882,8 +926,8 @@ function Editor(props:Props) {
       </div>
     </div>
     {build && course && <MissionCard course={course} index={mission}
-      title={creating?"Create a short link, then follow it":fromDemo && !boxes.length && mission===0?"You fixed the slowdown. Now build your own version.":build.title}
-      detail={creating?"Which component remembers the destination? Follow the request to check your prediction.":<>
+      title={verifyWire?"Your path is connected. Where is the destination saved?":creating?"Create a short link, then follow it":fromDemo && !boxes.length && mission===0?"You fixed the slowdown. Now build your own version.":build.title}
+      detail={verifyWire?wireFeedback || "Select the component on the canvas that remembers the link after the app restarts.":creating?"Which component remembers the destination? Follow the request to check your prediction.":<>
         {names?.instruction(build.detail)??build.detail}
         {fromDemo && !boxes.length && mission===0 && <> This lab starts with lighter traffic and a faster app than the original demo. Watch for a different bottleneck.</>}
       </>}>
@@ -893,11 +937,16 @@ function Editor(props:Props) {
         : "connect" in build ? <div>
           <button onClick={()=>connect(...build.connect)}>Connect {build.connect.map(id=>names?.display(id)??id).join(" → ")}</button>
           <small>Or drag from green to blue.</small>
-        </div> : !creating && <button onClick={()=>{say("");selectMission(1)}}>Next · Create and open →</button>}
+        </div> : !creating && !verifyWire && <button onClick={()=>{say("");selectMission(1)}}>Next · Create and open →</button>}
     </MissionCard>}
     {scenarioGuide && active && course && <MissionCard course={course} index={mission}
       title={passed?"Mission complete":active.goal}
       detail={passed?active.lesson:!boxes.length?"Load the starter design to explore the request path, or use More tools to build your own.":
+        active.check?.baseline && progress.attempt?.started && !progress.attempt.evidence?
+          <RetryExperiment stats={stats} baseline={progress.attempt.baseline} running={running} value={receiverKey}/>:
+        active.check?<RunCheckPanel stats={stats} choose={applyDecision} rule={active.check} attempt={progress.attempt} running={running} finished={finished}
+          predict={choice=>update(old=>predictRun(old,active,choice))}
+          answer={choice=>update(old=>interpretRun(old,active,choice))}/>:
         course.advise(context) || (trial?null:running?"Watch the requests move. Select a component to inspect its work.":
         finished?"Inspect the results. Select a component to change its settings and try again.":
         active.startInPanel?
@@ -907,13 +956,18 @@ function Editor(props:Props) {
         {mission+1<course.missions.length?"Next · "+course.missions[mission+1].title:"Try the challenge"} →
       </button> : !boxes.length && !showTools ?
         <button onClick={()=>replaceLayout(guidedStarter(workspace,mission))}>Load starter</button> :
-        !blocked && !drawer && boxes.length>0 && Panel && (finished || active.startInPanel) &&
+        !active.check?.baseline && !blocked && !progress.attempt?.evidence && !drawer && boxes.length>0 && Panel && (finished || active.startInPanel) &&
         <button onClick={()=>setDrawer("requests")}>Open {course.panelLabel}</button>}
     </MissionCard>}
     {modes && !guided && <section className={s.modeIntro} aria-label={challengeMode?"Challenge goals":"Sandbox tools"}>
       <button aria-expanded={paletteOpen} onClick={()=>setPaletteOpen(!paletteOpen)}>{paletteOpen?"Hide components":"Add components"}</button>
       {challengeMode ? <><strong>{brief?.title}</strong><span>{brief?.seconds}s test · {brief?.goal} · Budget {limit}</span></>
         : <><strong>Sandbox</strong><span>Build freely. Send one request or run continuous traffic.</span></>}
+      {!challengeMode && stats.receiverKey && !running && (!stats.elapsedMs || finished) &&
+        <ReceiverChoice value={receiverKey} choose={key=>{
+          setReceiverKey(key);
+          if(!stats.elapsedMs){engine.setReceiverKey(key);show(engine.snapshot())}
+        }}/>}
       {course && <ReviewConcepts id={course.id} pause={()=>run(false)}/>}
     </section>}
     {(focused || scenarioGuide) && active && course && <MissionTools course={course} index={mission}
@@ -970,7 +1024,11 @@ function Editor(props:Props) {
       <small>{running?"Pause to switch scenarios. ":""}Switching resets the run. {progression.note}</small>
     </section>}
     {!studio && panels}
-    <div className={s.work} data-editor={standalone} data-palette={showPalette} data-inspector={showInspector}>
+    {scenarioGuide && active?.check?.baseline && !!boxes.length &&
+      <DeliveryReplay key={session} stats={stats} value={receiverKey} choose={setReceiverKey}
+        editable={finished && !!progress.attempt?.baseline && !progress.attempt.evidence}
+        worker={boxes.find(b=>b.data.spec.type==="worker")?.id}/>}
+    <div className={s.work} data-delivery={!!active?.check?.baseline && !showInspector && !showPalette} data-editor={standalone} data-palette={showPalette} data-inspector={showInspector}>
       {showPalette && <aside className={s.palette}><h2>Components</h2>
         {kinds.map(kind=>{
           const Icon=icons[kind];
@@ -997,7 +1055,12 @@ function Editor(props:Props) {
           }}
           onConnect={edge=>connect(edge.source,edge.target)}
           onNodeClick={(_,n)=>{
-            if(diagnosing && diagnosis) respond(trial?diagnoseComponent(diagnosis,trial,n.data.spec):diagnose(diagnosis,n.id));
+            if(verifyWire){
+              if(course?.hasPath?.(context,n.id) && stats.metrics[n.id]?.online){
+                setWireFeedback("");
+                observe(design,stats,undefined,false,mission,false,false,true);
+              }else setWireFeedback("Follow the app’s outgoing wire to the store that keeps the link.");
+            }else if(diagnosing && diagnosis) respond(trial?diagnoseComponent(diagnosis,trial,n.data.spec):diagnose(diagnosis,n.id));
             else {pick(n.id);if(studio) inspector.current?.scrollTo({top:0})}
           }} onPaneClick={()=>pick("")}
           onEdgeClick={(_,edge)=>pick(edge.source)}>
@@ -1033,7 +1096,12 @@ function Editor(props:Props) {
           {(!challengeMode||current.type!=="traffic")&&<form key={"settings:"+chosen+":"+revision} onSubmit={e=>{
             e.preventDefault();
             const config=Object.fromEntries([...new FormData(e.currentTarget)].map(([k,v])=>[k,Number(v)]));
-            change({...design,boxes:boxes.map(b=>b.id!==chosen?b:{...b,data:{spec:{...current,config}}})});
+            const applied=change({...design,boxes:boxes.map(b=>b.id!==chosen?b:{...b,data:{spec:{...current,config}}})});
+            const setting=decision?.setting;
+            if(applied && active && setting && current.type===setting.kind &&
+              config[setting.field] !== (current.config?.[setting.field]??selectedType.defaults[setting.field])){
+              update(old=>chooseDesign(old,active,String(config[setting.field])));
+            }
           }}>
             {([true,false] as const).map(primary=>{
               const keys=(Object.keys(selectedType.defaults) as (keyof Settings)[]).filter(k=>primary===(!challengeMode||!["delayMs","queueLimit"].includes(k)));

@@ -57,7 +57,7 @@ function Monitor({guided,stats,running,stage}:RequestPanelProps & {stage:number}
     stage>=2&&rushed?"Check the scheduler connection and group gap.":stage>=3&&repeated?"Connect frontier to a shared database.":
     "Check the queue, worker connections and time remaining.";
   return <section className={s.monitor} aria-label="Crawl monitor">
-    <strong role="status" data-warn={done&&!passed}>{done?passed?"Goal met · ":"Review run · ":"Goal · "}{lesson.goal} {done&&!passed&&!guided&&hint}</strong>
+    <strong role="status" data-warn={done&&!passed}>{done?passed?guided?"Run complete · ":"Goal met · ":"Review run · ":"Goal · "}{lesson.goal} {done&&!passed&&!guided&&hint}</strong>
     {!guided && <p>{lesson.steps[0]} {lesson.steps[1]}</p>}
     <div className={s.numbers}>
       <b>{visited.size} / 6 pages</b><span>{outstanding} outstanding</span><span>{starts.length} starts</span>

@@ -31,10 +31,10 @@ export const experiments:Experiment[]=[
   {
     id:"failure",title:"Worker failure",
     predict:"How can a retry deliver a notification twice?",
-    steps:["Choose Worker failure. Start with one worker and watch it stop at 3 s and restart at 5 s.",
-      "Inspect retries and dead letters. Set Max attempts to 1 on outbox and run again.",
-      "Restore 3 attempts. In a fresh run, try one message with Lost acknowledgement. Advance 1 second."],
-    watch:"Max attempts includes the first try. Dead letters hold tasks that exhausted their attempts. A lost acknowledgement means the destination applied the message but the worker did not receive confirmation.",
-    explanation:"Retrying a temporary failure can recover the task. A permanent failure needs investigation. The simulated recipient remembers each logical task, so a repeated attempt after lost acknowledgement has no second effect."
+    steps:["Run Worker failure without a recipient check. Watch a notification arrive twice.",
+      "Choose Attempt ID and Run again. Does the second copy still arrive?",
+      "Try Notification ID. Compare inbox copies with confirmations."],
+    watch:"A lost acknowledgement means the message arrived but the worker missed the reply. Dead letters hold tasks that exhausted their attempts.",
+    explanation:"Retries recover temporary failures. Recording the notification ID with the first delivery lets the recipient recognize a repeat even when a different worker retries it."
   }
 ];

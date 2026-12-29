@@ -157,24 +157,25 @@
 @media(max-width:700px){.canvas:has(.badge div){padding-top:134px}}
 
 .firstBuild {
+  scroll-margin-top:68px;
   display:flex; justify-content:space-between; align-items:center; gap:16px;
   padding:18px 22px; margin:8px 0; background:#121c2b; border:1px solid #2b4054; border-radius:14px;
 }
 .firstBuild h2{font-size:20px;font-weight:680;margin:4px 0}
 .firstBuild p{color:#c2cfe3;line-height:1.5}
 .page .firstBuild small{color:var(--mint);font-size:12px}
-.page .firstBuild button:not(:global(.react-flow__controls-button)){
+.page .firstBuild > button:not(:global(.react-flow__controls-button)),.page .firstBuild > div > button{
   color:#09252b; background:var(--mint); font-weight:650; min-height:42px; white-space:nowrap;
 }
 .firstBuild button[draggable=true]{cursor:grab}
-.firstBuild button+small{display:block;margin-top:6px;text-align:center}
+.firstBuild > div > button+small{display:block;margin-top:6px;text-align:center}
 .page[data-building=true] .work{grid-template-columns:minmax(0,1fr);border-radius:14px;margin-bottom:8px}
 .page[data-building=true] .canvas{height:100%;min-height:220px}
 .page[data-building=true] .card[data-selected=true]{outline:2px solid var(--mint)}
 @media(max-width:900px){
   .firstBuild{flex-direction:column;align-items:stretch;padding:12px;gap:10px}
   .firstBuild h2{font-size:17px}
-  .firstBuild button{width:100%;justify-content:center}
+  .firstBuild > button,.firstBuild > div > button{width:100%;justify-content:center}
   .page[data-building=true] .work{flex:1 0 max(340px,48dvh);display:flex;flex-direction:column}
   .page[data-building=true] .canvas{flex:1;min-height:340px}
 }
@@ -217,3 +218,7 @@
 }
 
 @media(min-width:901px){.page .guideTools button.arrange:not(:global(.react-flow__controls-button)){display:none}}
+
+@media(min-width:1000px){
+  .page[data-studio] .work[data-delivery=true]{--canvas-floor:185px}
+}

@@ -18,6 +18,7 @@ export type Diagnosis = {
   evidence?:string;
   latest?:string;
   passed?:boolean;
+  faultSeen?:boolean;
   prediction:string;
   incident?:{id:string; backlog:number; capacity:number};
   answer?:string;
@@ -33,6 +34,7 @@ export type Trial={
   question:string;choices:string[];correct:number;retry:string;
   repair:string;reflection:string;
   recoveryHints:[string,string,string];
+  requireFault?:string;
   disconnect?:[string,string];
   evidence:(context:Context,event?:Attempt)=>string|undefined;
 };
@@ -47,7 +49,7 @@ export function identified(d:Diagnosis,trial:Trial){
 }
 
 export function respondToTrial(p:Progress,id:string,trial:Trial,d:Diagnosis):Progress {
-  const recovered=!!d.evidence && !!d.passed && identified(d,trial);
+  const recovered=!!d.evidence && !!d.passed && (!trial.requireFault || !!d.faultSeen) && identified(d,trial);
   return {...p,diagnosis:{...d,recovered},done:recovered?[...new Set([...p.done,id])]:p.done};
 }
 
@@ -56,7 +58,9 @@ export function recordTrial(p:Progress,id:string,trial:Trial,c:Context,passed:bo
   if(!d || d.recovered || (!event && !c.tick)) return p;
   const result=trial.evidence(c,event);
   if(!result) return p;
-  return respondToTrial(p,id,trial,{...d,evidence:d.evidence??result,latest:result,passed});
+  const faultSeen=d.faultSeen || !passed;
+  const first=trial.requireFault && !d.faultSeen && !passed ? result : d.evidence??result;
+  return respondToTrial(p,id,trial,{...d,evidence:first,latest:result,passed,faultSeen});
 }
 
 export function predict(prediction:string):Diagnosis {

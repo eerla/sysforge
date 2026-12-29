@@ -47,7 +47,7 @@ export interface Challenge {
   edges: [string,string][];
   requestTypes: string[];
   schedule?:Schedule;
-  workloads?: {name:string; description:string; generate:Generate;factor?:(elapsedMs:number)=>number;schedule?:Schedule}[];
+  workloads?: {receiverKey?:import("./broker").ReceiverKey;name:string; description:string; generate:Generate;factor?:(elapsedMs:number)=>number;schedule?:Schedule}[];
   storage?:Partial<Record<Kind,StorageModel>>;
   followups?:(request:Request)=>Request[];
   generate: Generate;

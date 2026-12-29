@@ -6,6 +6,23 @@ export type Task={
   queue:string; manual:boolean;
   onFinish?: (ok:boolean, worker:string, queue:string)=>void;
 };
+export type ReceiverKey="none"|"attempt"|"message";
+
+// All workers send to the same recipient. Checking and recording a key
+// models one atomic operation with the inbox write, scoped to this run.
+export class Receiver {
+  private seen=new Set<string>();
+  private sequence=0;
+  policy:ReceiverKey="none";
+  accept(id:string){
+    const attemptId="A-"+(++this.sequence);
+    const key=this.policy==="message"?id:attemptId;
+    const accepted=!this.seen.has(key);
+    if(this.policy!=="none")this.seen.add(key);
+    return {attemptId,accepted};
+  }
+}
+
 type Entry={key:string;value?:string;attempts:number;reason:string;ms:number;worker?:string};
 
 // A slot stays reserved through processing and retry. Accepted work can always
@@ -22,6 +39,9 @@ export class Broker {
   private active=0;
   private retries=0;
   private duplicates=0;
+  private duplicateDeliveries=0;
+  private receipts=0;
+  private example?:{id:string;firstMs:number;worker:string;attemptId:string;retryMs?:number;retryWorker?:string;retryId?:string;blocked?:boolean};
   private attempts=0;
   private delivered=0;
   private permanent=0;
@@ -106,18 +126,28 @@ export class Broker {
     if(task.manual) this.note(task,now,"processing",worker);
     return task;
   }
-  finish(task:Task,worker:string,now:number,config:Settings,interrupted=false){
+  finish(task:Task,worker:string,now:number,config:Settings,interrupted=false,receiver?:Receiver){
     this.active--;
     const fault=task.request.fault;
     let reason=interrupted?"interrupted":fault==="permanent"?"permanent failure":
       fault==="temporary" && task.attempts===1?"temporary failure":"";
-    if(task.manual && !reason && !task.applied){
+    // A lost reply happens after the side effect. Only the recipient's
+    // policy decides whether to apply a retry in the configurable experiment.
+    const receipt=reason?undefined:receiver?.accept(task.request.key);
+    const accepted=!reason && (receipt?.accepted??!task.applied);
+    if(accepted){
+      this.receipts++;
+      if(task.applied)this.duplicateDeliveries++;
+    }else if(!reason)this.duplicates++;
+    if(task.manual && accepted){
       this.inbox.unshift({key:task.request.key,value:task.request.value,attempts:task.attempts,reason:"received",ms:now,worker});
       if(this.inbox.length>20) this.inbox.pop();
     }
-    // The simulated destination remembers the logical task across attempts.
-    if(!reason && task.applied) this.duplicates++;
-    else if(!reason && fault==="lost-ack"){
+    if(!reason && task.applied && this.example?.id===task.request.key){
+      this.example={...this.example,retryMs:now,retryWorker:worker,retryId:receipt?.attemptId,blocked:!accepted};
+    }
+    if(!reason && !task.applied && fault==="lost-ack"){
+      this.example??={id:task.request.key,firstMs:now,worker,attemptId:receipt?.attemptId??String(task.attempts)};
       task.applied=true;
       reason="acknowledgement lost";
     }
@@ -145,7 +175,7 @@ export class Broker {
     this.recent.push(now);
     if(this.recent.length>4096) this.trimRecent(now);
     this.totalMs+=now-task.arrival;
-    this.note(task,now,task.applied?"duplicate suppressed":"delivered",worker);
+    this.note(task,now,!accepted?"duplicate suppressed":task.applied?"delivered twice":"delivered",worker);
     return true;
   }
   private trimRecent(now:number){
@@ -163,6 +193,7 @@ export class Broker {
       lastSecond:this.recent.length-this.recentHead,permanent:this.permanent,permanentDead:this.permanentDead,manualCount:this.manualCount,
       oldestMs:first?now-first.accepted:0,peakWait:this.peakWait,peak:this.peak,
       delivered:this.delivered,dead:this.dead.length,attempts:this.attempts,retries:this.retries,
+      receipts:this.receipts,duplicateDeliveries:this.duplicateDeliveries,example:this.example,
       duplicates:this.duplicates,totalMs:this.totalMs,lastDrain:this.lastDrain,
       front:front?.request.key,log:this.log.slice(),manualLog:this.manualLog.slice(),inbox:this.inbox.slice(),letters:this.dead.slice(-20).reverse()};
   }

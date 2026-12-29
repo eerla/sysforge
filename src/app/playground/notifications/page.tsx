@@ -12,7 +12,7 @@ import s from "./delivery.module.css";
 
 const fmt=(n:number)=>n.toLocaleString("en-US",{maximumFractionDigits:1});
 const steps=[{title:"Simple intake",detail:"Store in inbox",workspace:intake,profile:0},...experiments.map((e,i)=>({
-  title:e.title,profile:i,detail:["1,000/s","10× for 1 s","25% capacity","2 s outage"][i]
+  title:e.title,profile:i,guidedProfile:i===3?4:undefined,detail:["1,000/s","10× for 1 s","25% capacity","2 s outage"][i]
 }))];
 
 function Delivery({guided,stats,profile,running,send,sources,elapse}:RequestPanelProps){
@@ -31,7 +31,7 @@ function Delivery({guided,stats,profile,running,send,sources,elapse}:RequestPane
   const latest=timeline.at(-1);
   const received=inbox.some(m=>m.key===receipt?.key);
   const seconds=stats.elapsedMs/1000;
-  const stage=!sources.length?"Load Starter or build a path":r.done?r.issues.length?"Review run":"Goal met":
+  const stage=!sources.length?"Load Starter or build a path":r.done?r.issues.length?"Review run":guided?"Run complete":"Goal met":
     seconds>=12?"Draining":!running?seconds?"Paused":"Ready":
     profile===1&&seconds>=2&&seconds<3?"Burst":profile===3&&seconds>=3&&seconds<5?"Worker outage":"Accepting";
   return <section className={s.lab} aria-label="Delivery results">
@@ -45,7 +45,7 @@ function Delivery({guided,stats,profile,running,send,sources,elapse}:RequestPane
       </div>
       <div><b>Simulated recipient inbox</b>
         {!inbox.length && <p>No manual deliveries yet.</p>}
-        {inbox.map(e=><p key={e.key}>{e.value} <small>· {e.key} · {e.ms} ms</small></p>)}
+        {inbox.map((e,i)=><p key={e.key+"-"+i}>{e.value} <small>· {e.key} · {e.ms} ms</small></p>)}
       </div>
     </div>}
     <p>{guided && profile===2?"Messages arrive at 1,000/s. Workers run at 25% speed.":notifications.workloads?.[profile-1]?.description??notifications.description}
@@ -63,7 +63,7 @@ function Delivery({guided,stats,profile,running,send,sources,elapse}:RequestPane
         <div className={s.row}><small>Ready queue · 100 ms samples</small><small>Peak {fmt(r.peak)}</small></div>
       </div>
       <div className={s.tiles}>
-        {([["Delivered",r.delivered],["Ready",r.ready],["Leased",r.active],["Retry wait",r.waiting],
+        {([[profile>=3?"Confirmed":"Delivered",r.delivered],["Ready",r.ready],["Leased",r.active],["Retry wait",r.waiting],
           ["Retries scheduled",r.retrying],["Dead letters",r.dead]] as const).map(([label,n])=>
           <div key={label}><small>{label}</small><strong>{fmt(n)}</strong></div>)}
       </div>
@@ -79,12 +79,13 @@ function Delivery({guided,stats,profile,running,send,sources,elapse}:RequestPane
       <span>Mean delivery · {r.mean===null?"—":fmt(r.mean)+" ms"}</span>
       <span>Oldest unfinished · {fmt(r.oldest)} ms</span>
       <span>{fmt(r.attempts)} attempts</span>
+      {profile>=3 && <><span>{fmt(r.receipts)} inbox copies</span><span>{fmt(r.duplicateDeliveries)} extra copies delivered</span></>}
       <span>{fmt(r.duplicateCount)} duplicates prevented</span>
       {r.drainMs!==null && <span>Ready queue cleared {fmt(r.drainMs/1000)} s after burst</span>}
     </div>
     <div className={s.goal} data-failed={r.done && !!r.issues.length} role="status">
-      {receipt?"Manual exploration · The recipient inbox shows actual deliveries. Reset run before the timed test.":r.done?r.issues.length?r.issues.join(" "):`Goal met · ${fmt(r.delivered)} confirmed, ${fmt(r.dead)} permanent failures isolated. No unfinished work.`:
-        <>Goal · Accept at least {fmt(r.goal)} messages with zero rejections. {profile===3?"Recover interrupted work, suppress duplicates and isolate permanent failures.":"Deliver all by 14 s."}</>}
+      {receipt?"Manual exploration · The recipient inbox shows actual deliveries. Reset run before the timed test.":r.done?r.issues.length?r.issues.join(" "):`${guided?"Run complete":"Goal met"} · ${fmt(r.delivered)} confirmed, ${profile===4?fmt(r.duplicateDeliveries)+" extra copies":fmt(r.dead)+" permanent failures isolated"}. No unfinished work.`:
+        <>Goal · Accept at least {fmt(r.goal)} messages with zero rejections. {profile===4?"Confirm every notification with no extra copies.":profile===3?"Recover interrupted work, suppress duplicates and isolate permanent failures.":"Deliver all by 14 s."}</>}
     </div>
     <div className={s.details}>
       <details open={guided&&profile===0}>
@@ -132,8 +133,16 @@ function Delivery({guided,stats,profile,running,send,sources,elapse}:RequestPane
   </section>;
 }
 
+const notes=[...experiments,{
+  id:"lost-reply",title:"Lost confirmations",
+  predict:"Can a message arrive even when the worker gets no reply?",
+  steps:["Run and watch the reply disappear.","Compare the two IDs on each send.","Choose what the recipient remembers and run again."],
+  watch:"The worker stays online. The inbox receives the first copy before the reply is lost.",
+  explanation:"A retry has a new attempt ID but the notification ID stays the same. Saving that ID with the inbox copy lets the recipient confirm a retry without repeating the delivery."
+}];
+
 export default function Page(){
-  return <Playground architectureFirst course={learning} challenge={notifications} panel={Delivery} experiments={experiments}
+  return <Playground architectureFirst course={learning} challenge={notifications} panel={Delivery} experiments={notes}
     progression={{steps,note:"The first scenario keeps its own layout. The remaining scenarios share your wiring."}}
     siblings={[{href:"/playground/web-crawler",label:"Web crawler"},{href:"/playground/pastebin",label:"Pastebin"},{href:"/playground/url-shortener",label:"URL shortener"},{href:"/playground/rate-limiter",label:"Rate limiter"}]}/>;
 }
