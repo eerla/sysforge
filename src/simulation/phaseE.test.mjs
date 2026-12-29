@@ -64,7 +64,7 @@ for(const [course,index,challenge,profile,ms,repair] of [
     ready.predict();
     assert.deepEqual(ready.run(ms).done,[]);
     assert.deepEqual(ready.answer(false).done,[]);
-    assert.deepEqual(ready.answer(true).done,pass.done);
+    assert.deepEqual(ready.answer(true).done,course===mail?pass.done:[]);
   });
 }
 

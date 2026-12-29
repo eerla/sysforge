@@ -44,7 +44,7 @@ for(const [id,type] of Object.entries({
     const node={id:"custom-instance",type};
     const start=predict(rule.prediction[0]);
     assert.equal(diagnoseComponent(start,rule,node),start);
-    const wrong=diagnoseComponent({...start,evidence:"observed",passed:false},rule,{id:"source",type:"traffic"});
+    const wrong=diagnoseComponent({...start,evidence:"observed",passed:false,faultSeen:true},rule,{id:"source",type:"traffic"});
     assert.equal(identified(wrong,rule),false);
     const right=diagnoseComponent(wrong,rule,node);
     assert.equal(identified(right,rule),true);

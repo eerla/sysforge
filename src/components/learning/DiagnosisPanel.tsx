@@ -31,7 +31,7 @@ export function TrialPanel({rule,state,controls}:{rule:Trial;state?:Diagnosis;co
       {!state.evidence?<p>{running?"Watching the simulation. Wait for the final result.":rule.investigate}</p>:<>
         <p role="status">First result · {state.evidence}</p>
         {state.latest!==state.evidence && <strong>Latest result · {state.latest}</strong>}
-        {state.recovered?<p>{rule.reflection}</p>:correct?
+        {rule.requireFault && !state.faultSeen && state.passed?<p>{rule.requireFault}</p>:state.recovered?<p>{rule.reflection}</p>:correct?
           <p>{state.selectedNode && <strong>{state.selectedNode} · {state.answer}. </strong>}{running?"Checking your changes against the same workload…":rule.repair}</p>:
           <>
             {controls.direct && <p>Click a component · {rule.locate}</p>}

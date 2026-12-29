@@ -77,7 +77,7 @@ test("notification timed checks use the delivery report for each scenario",()=>{
   for(let i=0;i<4;i++){
     const {sim,observe}=lab(mail,i+1,notifications,i);
     sim.advance(14000);
-    assert.equal(observe(),i!==2);
+    assert.equal(observe(),i<2);
   }
 });
 

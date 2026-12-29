@@ -1,7 +1,7 @@
 import {databaseGroups,validatePairs,type Pair} from "./databaseGroups.ts";
 import {usedBytes} from "./components.ts";
 import type { Call, Challenge, Context, Kind, Origin, Registry, Request, Result, Workflow } from "./types";
-import { Broker, type Task } from "./broker.ts";
+import { Broker, Receiver, type ReceiverKey, type Task } from "./broker.ts";
 import { Quota, QuotaLog } from "./quota.ts";
 
 export type Copy = { id:string; kind:Kind; online:boolean; value?:string; remainingMs:number|null };
@@ -197,6 +197,7 @@ export function createSimulation(challenge: Challenge, registry: Registry,
   }
   let outageTarget:string|undefined;
   const historyPoints:{ms:number;ready:number;arrivals:number}[]=[];
+  let receiver:Receiver|undefined;
   const retired:{id:string;broker:Broker}[]=[];
   let now = 0, arrivals = 0, successes = 0, failures = 0;
   let lastResult: Result | undefined;
@@ -259,7 +260,7 @@ export function createSimulation(challenge: Challenge, registry: Registry,
     n.metrics.rejected++;
     if(job.task){
       const owner=node(job.task.queue);
-      owner.broker!.finish(job.task,n.id,now,owner.config,true);
+      owner.broker!.finish(job.task,n.id,now,owner.config,true,receiver);
       return;
     }
     const failure=n.id+"/"+reason;
@@ -328,7 +329,7 @@ export function createSimulation(challenge: Challenge, registry: Registry,
     if("consume" in decision){
       const task=job.task!;
       const owner=node(task.queue);
-      const delivered=owner.broker!.finish(task,n.id,now,owner.config);
+      const delivered=owner.broker!.finish(task,n.id,now,owner.config,false,receiver);
       if(challenge.followups){
         log(n.id,task.request.key,delivered?"finished":"failed",task.attempts);
         const source=nodes.get(task.source??"");
@@ -509,7 +510,7 @@ export function createSimulation(challenge: Challenge, registry: Registry,
     }));
     return {
       activity:activity.slice(),loadMs,elapsedMs: now, arrivals, successes, failures, slowSuccesses, pending: arrivals-successes-failures,
-      outageTarget,historyPoints:historyPoints.slice(),checks:checks?.snapshot(),
+      receiverKey:receiver?.policy,outageTarget,historyPoints:historyPoints.slice(),checks:checks?.snapshot(),
       retired:retired.map(({id,broker})=>({id,...broker.snapshot(now)})),
       reasons: Object.fromEntries(reasons), p95Ms, lastResult, paths: Object.fromEntries(paths),
       throughput: now ? successes*1000/now : 0, metrics,
@@ -517,10 +518,19 @@ export function createSimulation(challenge: Challenge, registry: Registry,
   }
   return {
     snapshot,
+    setReceiverKey(policy:ReceiverKey){
+      if(now || arrivals) return;
+      receiver=new Receiver();
+      receiver.policy=policy;
+    },
     setWorkload(index:number,override?:NonNullable<Challenge["workloads"]>[number]) {
       const load=index===0?undefined:override??challenge.workloads?.[index-1];
       const next = index===0 ? challenge.generate : load?.generate;
       if(!next) throw new Error("Unknown workload");
+      if(!now && !arrivals && load?.receiverKey){
+        receiver=new Receiver();
+        receiver.policy=load.receiverKey;
+      }
       profile=index;
       activeLoad=load;
       loadMs=0;

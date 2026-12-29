@@ -1,6 +1,6 @@
 # SysForge · Beginner beta
 
-**Feature freeze for learner validation.** The question for this release is whether a beginner can change a system, spot a failure, repair it and explain the result using evidence. The next milestone is a moderated pilot.
+**Feature freeze for learner validation.** The question for this release is whether a beginner can change a system, spot a failure, repair it and explain the result using evidence. The [mission completion plan](playground-todo.md#mission-completion-plan) is the active exception to the content freeze. Phase D is next. Complete Phase E before the moderated pilot.
 
 [Product design](sysforge_master_blueprint.md) · [Architecture](simulation-platform-plan.md) · [Learning path](curriculum-blueprint.md) · [Product guide](product-guide.md) · [Navigation audit and route inventory](navigation.md) · [Study protocol](beginner-usability.md) · [Learner tasks](beginner-task-cards.md) · [Blank scorecard](beginner-scorecard.csv)
 

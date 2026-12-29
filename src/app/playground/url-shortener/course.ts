@@ -30,6 +30,9 @@ export function firstBuild(c:Context):BuildStep|undefined {
 
 export const course:Course={
   firstBuild,nextTask,
+  hasPath(c,store){
+    return routing(c).apps.some(app=>dependencies(c,app.id,"database").some(db=>!store || db.id===store));
+  },
   id:"url-shortener",
   coach(c,node,progress){
     const m=c.stats.metrics[node.id];
@@ -65,9 +68,9 @@ export const course:Course={
   },
   failure:problemMessage,
   missions:[
-    {id:"wire",title:"Wire a service",concept:"path",add:["traffic","app","database"],
+    {id:"wire",requiresConnection:true,title:"Wire a service",concept:"path",add:["traffic","app","database"],
       goal:"Fans need a short link for a concert. Build a path that receives a request, handles it and remembers the destination.",
-      hints:["Who sends the request? Which component keeps a record?","Tap components to add them. Select a node and use Connect to, or drag green to blue.","Connect Traffic generator → Application server → Database. Starter also builds this path."],
+      hints:["Who sends the request? Which component keeps a record?","Tap components to add them. Select a node and use Connect to, or drag green to blue.","Connect Traffic generator → Application server → Database. Starter leaves the final connection for you."],
       lesson:"The client can reach an app with storage. Now prove the path works."},
     {id:"link",title:"Create and open",concept:"persistence",
       goal:"Save a concert address and open the same short code. Use Requests for individual actions. Run generates background traffic.",

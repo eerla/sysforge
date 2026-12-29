@@ -1,0 +1,39 @@
+.check > span{display:block;margin-top:4px}
+.check strong{color:var(--mint)}
+.check button:not(:disabled){
+  display:inline-flex;min-height:32px;margin:4px 8px 0 0;padding:5px 10px;
+  color:#dce8fa;background:#1d2c42;border:1px solid #435976;
+  font-size:13px;white-space:normal;text-align:left
+}
+.check button:hover{border-color:var(--mint)}
+.check button[aria-pressed=true]{border-color:#ffbd80}
+
+.check .warning{color:#ffbd80}
+.policy{
+  margin:3px 6px;padding:5px 8px;border:1px solid #68809e;border-radius:7px;
+  color:#f0f6ff;background:#1d2c42;font:inherit;cursor:pointer
+}
+.policy:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+
+.delivery{border:1px solid var(--line);border-radius:14px;background:#101929;padding:12px;color:#cad8ee;font-size:14px}
+.route{display:grid;grid-template-columns:1fr 16% 1fr;align-items:center}
+.endpoint{position:relative;border:1px solid #405775;border-radius:10px;background:#18253b;padding:10px 14px}
+.endpoint b{color:white;margin-right:6px}
+.endpoint small{color:var(--mint)}
+.endpoint p{margin:5px 0}
+.endpoint table{margin-top:4px;width:100%;text-align:left;font-variant-numeric:tabular-nums}
+.endpoint th{font-size:12px;color:#adc2e5}
+.endpoint td:nth-child(2){color:var(--mint)}
+.signal{text-align:center;align-self:center;position:relative;bottom:18px;font-size:12px}
+.warning,.signal[data-lost=true],.endpoint .warning{color:#ffb781}
+.playback,.playback div,.endpoint div{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.playback{justify-content:space-between;margin-top:8px}
+.delivery button{font-size:13px;padding:4px 8px;border:1px solid #506585;color:white;background:#1b2a42;border-radius:7px}
+.delivery button[aria-pressed=true]{border-color:var(--mint);color:var(--mint);background:#133f42}
+.delivery button:disabled{opacity:.5}
+@media(max-width:760px){
+.route{grid-template-columns:1fr;grid-template-rows:auto 52px auto}
+.signal{bottom:0;justify-self:start;margin-left:16%}
+.delivery{padding:8px;font-size:13px}
+.endpoint{padding:8px}
+}

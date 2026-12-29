@@ -1,3 +1,4 @@
+import type {RunCheck,RunAttempt} from "./completion";
 import type {createSimulation,Trace,Copy} from "../../simulation/engine";
 import type {Instance,Kind,Request} from "../../simulation/types";
 import type {ConceptId} from "./concepts";
@@ -6,12 +7,14 @@ import type {Diagnosis,QueueExercise,Trial} from "./diagnosis";
 type Stats=ReturnType<ReturnType<typeof createSimulation>["snapshot"]>;
 export type Context={stage?:number;nodes:Instance[];edges:[string,string][];stats:Stats;guided?:boolean;tick?:boolean};
 export type Attempt={request:Request;trace:Trace};
-export type Progress={done:string[];facts:Record<string,string>;diagnosis?:Diagnosis};
+export type Progress={attempt?:RunAttempt;done:string[];facts:Record<string,string>;diagnosis?:Diagnosis};
 export type Mission={
   id:string;title:string;goal:string;concept:ConceptId;
   hints:[string,string,string];lesson:string;
   add?:Kind[];
   startInPanel?:boolean;
+  check?:RunCheck;
+  requiresConnection?:boolean;
   exercise?:QueueExercise;
   trial?:Trial;
 };
@@ -31,6 +34,7 @@ export type GuideState=Context & {progress:Progress;mission:string;running:boole
 
 export type Course={
   nextTask?:(state:GuideState)=>Task;
+  hasPath?:(context:Context,store?:string)=>boolean;
   firstBuild?:(context:Context)=>BuildStep|undefined;
   coach?:(c:Context,node:Instance,progress:Progress)=>{metric:string;tip:string};
   id:string;

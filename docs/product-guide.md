@@ -66,6 +66,20 @@ The remaining ten roadmap entries describe future standalone experiments. A mech
 
 All five beginner labs use the same **Workspace mode** and **Mission** selectors. URL Shortener starts with a blank design and guides you through wiring. In the other four labs, choose **Load starter** on an empty canvas or open **More tools** to build by hand. Select a component to inspect it. Use the bottom bar to run traffic or open the lab’s request panel. Switching scenarios clears live data. Expand the reset note to see which layouts carry over.
 
+### How mission credit works
+
+Only the active Guided Build mission earns new credit. Loading Starter, opening a saved design, running background traffic or experimenting in Sandbox and Challenge cannot complete a guided mission on their own. Previously earned credit stays in this browser.
+
+- **Wiring and requests** require an action on the active mission. Complete a connection, or identify the destination store on an already wired URL Shortener. Request missions check actual request outcomes.
+- **Timed experiments** allow baseline runs. For credit, predict before starting a fresh run, meet the simulation target and interpret the measured result. A wrong prediction is fine. If you ran a baseline first, choose a prediction and use Run again. Queue lifecycle also accepts a manual publish and receipt after a prediction.
+- **Rate Limiter and Web Crawler** ask for a prediction and a design choice. Choose a client limit, bucket size, starting page, host gap or attempt budget in the mission card. Run the simulation, inspect the measured outcome and explain it. A later choice requires a fresh run. Clock and sliding windows use the same traffic. In Link discovery the seed determines which pages can be reached. Atomic counters and Deduplication require a failing run before verified repair. If a restored design already works, save it and use Starter or edit its connections to reproduce the fault.
+- **URL Shortener** checks whether a wire finishes the route. An unrelated connection on a ready layout earns no credit. Changing missions clears temporary request evidence while retaining stored links and earned credit.
+- **Diagnosis** missions retain their prediction, evidence, diagnosis and recovery requirements. An attempt is temporary. Changing mode or replacing a design can start a new attempt.
+
+In Notification System mission 5, predict what happens after a lost confirmation. Run with no recipient check and follow one notification into the inbox twice. Use **Back** and **Step** to inspect the lost reply. On the recipient, select **Attempt ID** or **Notification ID** and choose **Run again**. Attempt IDs change on retry. A stable notification ID lets the recipient acknowledge a repeat without adding another copy. The starter campaign produces 12 extra copies without protection and zero with a stable key. Both guided runs have 12,000 confirmations. The first produces 12,012 inbox copies, the protected run 12,000. The worker stays online. For a combined test with an outage, temporary errors and permanent failures, switch to **Sandbox** and choose **Worker failure**.
+
+Credit requires an observed duplicate in a timed run without a check, a successful protected run, and an explanation. Sandbox and manual messages are for exploration. The recipient models an atomic inbox write and key record shared by workers for one run. It does not model persistence across recipient restarts or key expiration.
+
 **Guided Build** shows a mission, its goal, short concept explanations and hints. Selected missions ask for a prediction before Run becomes available. Observe the first result, diagnose on the canvas or use the alternative answer, repair the design, then meet the recovery condition. Opening a mission or guessing correctly does not prove recovery.
 
 **Sandbox** exposes the lab's available components, workload and experiment controls. It is the place to create failures and explore alternative designs. Some labs have several scenarios with different components. Read the scenario note before switching because it can reset live work.

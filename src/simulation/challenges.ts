@@ -120,11 +120,16 @@ export const notifications:Challenge={
       generate:publish,schedule:{...schedule,rate:(kind,t)=>kind==="traffic" && t>=2000 && t<3000?10:1}},
     {name:"Slow workers",description:"Workers run at 25% capacity. Add or resize consumers until delivery keeps up.",
       generate:publish,schedule:{...schedule,rate:kind=>kind==="worker"?0.25:1}},
-    {name:"Worker failure",description:"The first connected worker stops at 3 s and returns at 5 s. Recover transient failures and isolate permanent ones.",
+    {name:"Worker failure",receiverKey:"none",description:"The first connected worker stops at 3 s and returns at 5 s. Recover transient failures and isolate permanent ones.",
       schedule:{...schedule,outage:{kind:"worker",start:3000,end:5000}},
       generate(i,source){
         const n=i+1;
         return {...publish(i,source),fault:n%1000===0?"permanent":n%500===0?"lost-ack":n%100===0?"temporary":undefined};
+      }},
+    {name:"Lost confirmations",receiverKey:"none",schedule,
+      description:"The worker stays online. For one notification in every 1,000 the recipient gets the message but the reply is lost.",
+      generate(i,source){
+        return {...publish(i,source),fault:(i+1)%1000===500?"lost-ack":undefined};
       }},
   ],
   *workflow({key,value}){

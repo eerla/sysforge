@@ -2,13 +2,13 @@
 
 import {useLayoutEffect,useRef,useState,type ReactNode} from "react";
 
-type Stop={node:string;label:string;error?:boolean};
+type Stop={node:string;label:string;error?:boolean;lostReply?:boolean};
 type Player={index:number;playing:boolean;iteration:number};
 const idle={index:0,playing:false,iteration:0};
 
 // This cursor only consumes immutable presentation frames. It never runs the engine.
-export function useRequestReplay<T extends Stop>(frames:T[],duration=750){
-  const [cursor,set]=useState<Player>(idle);
+export function useRequestReplay<T extends Stop>(frames:T[],duration=750,autoplay=false,controlSuffix=""){
+  const [cursor,set]=useState<Player>(()=>({...idle,playing:autoplay && typeof window!=="undefined" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches}));
   const {index,playing,iteration}=cursor;
   const last=frames.length-1;
   const busy=index<last;
@@ -26,7 +26,7 @@ export function useRequestReplay<T extends Stop>(frames:T[],duration=750){
     return ()=>{clearTimeout(timer);elapsed.current+=performance.now()-begin;};
   },[cursor,busy,playing,index,last,duration]);
   const controls=current&&<>
-    {busy?<button onClick={()=>set({...cursor,playing:!playing})}>{playing?"Pause":"Play"}</button>:
+    {busy?<button onClick={()=>set({...cursor,playing:!playing})}>{playing?"Pause":"Play"}{controlSuffix}</button>:
       <button onClick={start}>Replay</button>}
     <button disabled={!index} onClick={()=>seek(index-1)}>Back</button>
     <button disabled={!busy} onClick={()=>seek(index+1)}>Step</button>
@@ -76,11 +76,12 @@ export function RequestReplay({motion,edges,children,className}:{
         const reverse=current?.node===b&&next?.node===a;
         const active=reverse||(current?.node===a&&next?.node===b);
         const from=reverse?end:start,to=reverse?start:end;
+        const target=next?.lostReply?{x:(from.x+to.x)/2,y:(from.y+to.y)/2}:to;
         const color=current?.error||next?.error?"#ff9188":"#81e9ce";
         return <g key={a+"-"+b}>
           <line x1={from.x} y1={from.y} x2={to.x} y2={to.y}
             stroke={active?color:"#536783"} strokeWidth={active?2:1.5} strokeDasharray={active?undefined:"4 4"}/>
-          {active&&<Packet key={iteration+"-"+index} {...{from,to,color,playing,duration}}/>}
+          {active&&<Packet key={iteration+"-"+index} {...{from,to:target,color,playing,duration}}/>}
         </g>;
       })}
     </svg>
