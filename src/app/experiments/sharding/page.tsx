@@ -49,7 +49,7 @@ export default function Sharding(){
   }
 
   return <main className={s.page}>
-    <Link href="/#concept-10">← Roadmap</Link> <small> / Data &amp; storage · 10</small>
+    <Link href="/roadmap#concept-10">← Roadmap</Link> <small> / Data &amp; storage · 10</small>
     <h1>Sharding</h1>
     <p>Replicas copied every link. What if we divide the links between two writable databases? Each part is a <b>shard</b>.</p>
     <section>
@@ -111,6 +111,6 @@ export default function Sharding(){
       <p>For short codes, we add the numeric character codes, including any hyphen. This simple hash gives the same answer every time. Real systems use stronger distribution methods.</p>
       <p>Switching layouts compares snapshots instantly. Moving real records takes work. Each one-second test spreads the same set of requests evenly over time per database. Test writes save existing destinations. Your edits are separate. Queued requests are the backlog beyond the next service slot. Some unfinished requests are still traveling.</p>
     </details>
-    <nav><Link href="/experiments/replication">← Replication</Link><Link href="/#concept-11">Preview · Sync vs async →</Link></nav>
+    <nav><Link href="/experiments/replication">← Replication</Link><Link href="/roadmap#concept-11">Preview · Sync vs async →</Link></nav>
   </main>;
 }

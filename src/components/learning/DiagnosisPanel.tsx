@@ -4,6 +4,7 @@ import s from "./learning.module.css";
 
 export type ExerciseControls={
   direct?:boolean;
+  startLoad?:()=>void;
   context:Context;
   running:boolean;
   respond:(state:Diagnosis)=>void;
@@ -61,7 +62,10 @@ export function DiagnosisPanel({rule,state,controls}:{
     {!state?<Prediction rule={rule} respond={respond}/>:
       <>
         <small>Your prediction · {state.prediction}</small>
-        {!incident?<><p>Set traffic to {rule.demand.toLocaleString("en-US")}/s and Apply. {running?"Watching for a queue…":"Press Run."} The simulation pauses when {rule.threshold} requests are waiting.</p>
+        {!incident?<>{controls.startLoad ? <>
+          <p>Watch where requests start waiting. Traffic pauses automatically once {rule.threshold} are queued.</p>
+          {!running && <button onClick={controls.startLoad}>Run at {rule.demand.toLocaleString("en-US")} requests/s</button>}
+        </> : <p>Set traffic to {rule.demand.toLocaleString("en-US")}/s and Apply. {running?"Watching for a queue…":"Press Run."} The simulation pauses when {rule.threshold} requests are waiting.</p>}
           <strong>Current demand · {rate}/s</strong>
           {retry && <p>{rule.investigate}</p>}
         </>:!identified?<><p role="status">Paused with a backlog. {controls.direct?"Click the component on the canvas with":"Which component has"} at least {rule.threshold} requests waiting{controls.direct?".":"?"}</p>

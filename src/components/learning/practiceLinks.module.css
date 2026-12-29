@@ -11,5 +11,5 @@
 .dialog iframe{width:100%;flex:1;border:0;min-height:0}
 @media(max-width:600px){.header small{display:none}}
 body:has(.review)>header,body:has(.review)>footer,
-body:has(.review) a[href^="/experiments/"],body:has(.review) a[href^="/#concept-"],
-body:has(.review) a[href^="/#concept-"]+small{display:none}
+body:has(.review) a[href^="/experiments/"],body:has(.review) a[href^="/roadmap#concept-"],
+body:has(.review) a[href^="/roadmap#concept-"]+small{display:none}

@@ -46,7 +46,7 @@ const strategies = {
 };
 type Strategy = keyof typeof strategies;
 type Run = { trace: ReturnType<typeof withResponses>; code:string; type:string; revision:number };
-export function LinkConsole({stats,sources,send,inspect,copies,elapse,highlight,revision,running,trafficKeys,profile}:RequestPanelProps) {
+export function LinkConsole({lesson,firstRequest,stats,sources,send,inspect,copies,elapse,highlight,revision,running,trafficKeys,profile}:RequestPanelProps) {
   const [strategy,setStrategy]=useState<Strategy>("invalidate");
   const [confirm,setConfirm]=useState("");
   const [destination,setDestination]=useState("https://example.com/summer-concert");
@@ -86,20 +86,20 @@ export function LinkConsole({stats,sources,send,inspect,copies,elapse,highlight,
   function move(i:number,auto=false) {
     seek(i);play(auto);highlight(steps[i]);
   }
-  function submit(type:string, selected=code) {
+  function submit(type:string, selected=code, guidedValue?:string) {
     setConfirm("");
     const write=type==="create" || type==="update";
-    if(write && !valid(destination)) return warn("Enter a complete http or https address without credentials.");
+    if(write && !valid(guidedValue??destination)) return warn("Enter a complete http or https address without credentials.");
     let key=selected.trim().replace(/^(?:https?:\/\/)?sf\.test\//i,"");
     if(type==="create"){
-      key=alias.trim();
+      key=guidedValue?selected:alias.trim();
       if(!key) {
         let i=created.length+1;
         do { key="s"+(100000+i++).toString(36); } while(inspect(key).length);
       }
     }
     if(!/^[a-zA-Z0-9_-]{1,48}$/.test(key)) return warn("Use a code with 1–48 letters, numbers, underscores or dashes.");
-    const trace=withResponses(send(origin,{type,key,strategy,value:write?destination.trim():undefined}));
+    const trace=withResponses(send(lesson?sources[0]:origin,{type,key,strategy:lesson?"invalidate":strategy,value:write?(guidedValue??destination).trim():undefined}));
     if(type==="create" && trace.result?.ok){
       remember([key,...created.filter(k=>k!==key)]);
       setAlias("");
@@ -118,6 +118,70 @@ export function LinkConsole({stats,sources,send,inspect,copies,elapse,highlight,
   const groups=Object.values(stats.metrics).flatMap(m=>m.group?.role==="Primary"?[m.group]:[]);
   const pending=groups.filter(g=>g.pending>0);
   const mismatch=records.some(a=>a.kind==="cache" && a.value!==undefined && !records.some(b=>b.kind==="database"&&stats.metrics[b.id]?.group?.role!=="Read replica"&&a.value===b.value));
+  if(lesson){
+    const {task,act,display=(id:string)=>id}=lesson;
+    const step=steps[index];
+    const action=task.action;
+    const success=active && result?.ok;
+    const hit=steps.find(h=>h.kind==="cache" && h.action==="hit");
+    const serving=steps.find(h=>h.kind==="app")?.node;
+    const explanation=last?.type==="redirect"?
+      [serving && display(serving),hit?"Cache hit · skipped the database":read && display(read.node),cacheRead&&!hit?"Cache miss":"",last?.trace.elapsedMs+" ms"].filter(Boolean).join(" · "):
+      last?.type==="create"?"Saved sf.test/"+code:last?.type==="update"?"Saved new address · cache invalidated":"Cached copy cleared";
+    return <section className={s.task} aria-label="Guided action">
+      {replaying?<div>
+        <strong>sf.test/{code} · {last.type==="redirect"?"Follow the lookup":"Follow the change"}</strong>
+        <p role="status">{index+1}/{steps.length} · {display(step.node)} · {step.status??captions[step.action]??step.action}</p>
+      </div>:<div aria-live="polite">
+        {success && <small>{explanation}</small>}
+        {active && result && !result.ok && <span role="alert">{steps.at(-1)?.explanation || "Request failed. Check your design in More tools."}</span>}
+        <strong>{task.title}</strong>
+        <p>{task.why}</p>
+      </div>}
+      <div className={s.buttons}>
+        {replaying ? <>
+          <button onClick={()=>move(index,!playing)}>{playing?"Pause replay":"Resume replay"}</button>
+          <button onClick={()=>move(steps.length-1)}>Show result</button>
+        </>:<>
+          {active && <button onClick={()=>move(0,true)}>Replay</button>}
+          <button className={s.main} draggable={"add" in action}
+            onDragStart={event=>{if("add" in action)event.dataTransfer.setData("application/sysforge",action.add)}}
+            onClick={()=>{
+            if("request" in action)submit(action.request,action.key,action.value);
+            else act();
+          }}>{task.label}</button>
+        </>}
+      </div>
+    </section>;
+  }
+  if(firstRequest){
+    const step=steps[index];
+    const saved=result?.ok && created.includes(code) && last?.code===code && live.some(r=>r.kind==="database"&&r.value!==undefined);
+    const summerAvailable=!inspect("summer").length;
+    const triedMissing=active && last.type==="redirect" && code==="summer" && result?.ok===false && result.reason==="unknown-link";
+    const opened=saved && last?.type==="redirect";
+    return <section className={s.first} aria-label="Try your link">
+      {replaying ? <>
+        <span role="status">{index+1}/{steps.length} · {step.node} · {step.status??captions[step.action]??step.action}</span>
+        <button onClick={()=>move(index,!playing)}>{playing?"Pause replay":"Resume replay"}</button>
+        <button onClick={()=>move(steps.length-1)}>Show result</button>
+      </> : saved ? <>
+        <span role="status">{opened?"302 · Redirected to "+result.value:"201 · Saved sf.test/"+code+" in the database"}</span>
+        {opened ? <button className={s.main} onClick={firstRequest.next}>Next · Find the limit →</button>
+          : <button className={s.main} onClick={()=>submit("redirect")}>Open link · sf.test/{code}</button>}
+        {active && <button onClick={()=>move(0,true)}>Replay</button>}
+      </> : <>
+        <form onSubmit={e=>{e.preventDefault();if(summerAvailable && destination)submit("create","summer",destination);else submit("create")}}>
+          <label>Destination URL<input value={destination} onChange={e=>setDestination(e.target.value)}/></label>
+          <button className={s.main} disabled={!origin}>Create link</button>
+        </form>
+        {summerAvailable && !triedMissing && <button disabled={!origin} onClick={()=>submit("redirect","summer")}>Try /summer before saving</button>}
+        {triedMissing && <span role="status">404 · The app reached the database, but /summer has no destination yet. Create the link, then try again.</span>}
+        {error && <span role="alert">{error}</span>}
+        {active && result && !result.ok && !triedMissing && <span role="alert">{steps.at(-1)?.explanation || "Request failed. Check the connections in More tools."}</span>}
+      </>}
+    </section>;
+  }
   return <section className={s.panel}>
     <div className={s.head}><Link2 size={17}/>Try one request
       <small>Simulation only · Sending pauses load traffic. Reset clears links.</small>

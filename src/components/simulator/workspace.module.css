@@ -29,7 +29,7 @@ body:has(.studio) > footer{display:none}
 }
 .studio .tabs button[aria-expanded=true]{color:#80f5d5;border-color:#307868;background:#143735}
 .studio .toolbar button.close{border-color:#36435c}
-.drawer{height:clamp(174px,31dvh,390px);overflow:auto;overscroll-behavior:contain;
+.drawer{height:clamp(168px,27dvh,360px);overflow:auto;overscroll-behavior:contain;
   padding:0 12px 12px;border-top:1px solid var(--line);scrollbar-color:#486280 #101928}
 .drawer[aria-label="Test details"]{height:auto;max-height:clamp(168px,28dvh,340px)}
 .summary span:only-child{white-space:normal}
@@ -61,3 +61,13 @@ body:has(.studio) > footer{display:none}
   .studio .toolbar button.close{padding:4px}
   .drawer{padding-inline:7px}
 }
+
+.studio[data-building=true] .toolbar,
+.studio[data-building=true] .dock:has(.drawer[hidden]){display:none}
+.studio[data-building=true] .drawer{height:auto;max-height:35dvh;padding:12px}
+.studio[data-building=true] .toolbar[data-dev=true]+.drawer{padding-left:48px}
+
+.studio[data-building=true] .drawer{max-height:42dvh}
+@media(max-width:700px){.studio[data-building=true] .toolbar[data-dev=true]+.drawer{padding-left:12px;padding-bottom:42px}}
+
+@media(max-width:700px){.studio[data-mode] .saveState{display:none}}

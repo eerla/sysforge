@@ -1,0 +1,92 @@
+.home {
+  max-width: 1180px;
+  margin: auto;
+  padding: 0 28px;
+  --mint: #80ecd1;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  align-items: center;
+  gap: 5%;
+  padding: clamp(32px, 4vw, 60px) 0;
+}
+.label {
+  color: var(--mint);
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+}
+.hero h1 {
+  font-size: clamp(38px, 4.85vw, 62px);
+  font-weight: 700;
+  letter-spacing: -.045em;
+  line-height: 1.06;
+  margin: 18px 0;
+}
+.hero h1 span {color: var(--mint)}
+.home p {color: #b2bfd6; line-height: 1.55}
+.hero p {font-size: 17px; max-width: 43ch}
+.actions, .actions a, .path strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.actions {margin: 18px 0 6px; gap: 12px 20px; flex-wrap: wrap; font-weight: 650; font-size: 14px}
+.actions a:first-child {border: 1px solid #548782; color: var(--mint); padding: 12px 16px; border-radius: 10px}
+.actions a:first-child:hover {background: #193436}
+.home small {font-size: 13px; color: #a2afc7}
+.actions a + a:hover {color: var(--mint)}
+.home h2 {font-weight: 700; font-size: 24px; letter-spacing: -.035em; margin-bottom: 16px}
+.paths {display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; padding-bottom: clamp(40px, 5vw, 72px)}
+.path {
+  --accent: var(--mint);
+  display: flex;
+  flex-direction: column;
+  background: #121722;
+  padding: 22px;
+  border: 1px solid #27334a;
+  border-radius: 16px;
+}
+.path:nth-child(1) {--accent: #b8b5ff}
+.path:nth-child(3) {--accent: #ffcb84}
+.path:hover, .path:focus-visible {border-color: var(--accent)}
+.path h3 {font-size: 20px; font-weight: 680; letter-spacing: -.03em; margin: 14px 0 6px}
+.path p {font-size: 14px; margin-bottom: 20px}
+.path .takeaway {margin-top:auto;border-top:1px solid #2e3c51;padding-top:12px;color:#e3edf9;font-weight:550}
+.path strong { font-size: 14px; color: var(--accent); font-weight: 600}
+.diagram {display: flex; gap: 20px; color: var(--accent)}
+.diagram span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  position: relative;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.diagram span + span::before {content: ""; position: absolute; left: -20px; width: 20px; border-top: 1px dashed currentColor; opacity: .6}
+@media(max-width: 850px) {
+  .home {max-width: 640px; padding: 0 18px}
+  .hero, .paths {grid-template-columns: 1fr; gap: 20px}
+  .hero {padding: 26px 0}
+  .hero h1 {font-size: clamp(36px,10.5vw,52px); margin: 12px 0}
+  .hero p {font-size: 15px}
+  .actions {gap: 12px; margin: 18px 0 8px; font-size: 13px}
+  .actions a:first-child {padding: 12px}
+  .home small {font-size: 12px}
+  .paths {gap: 12px}
+  .path {padding: 18px}
+  .path p {margin-bottom: 12px}
+}
+
+.facts {margin-top: 12px;color:#d0dbed;font-size:14px}
+.actions small {flex-basis:100%; font-weight:400; line-height:1.5}
+.method {display:inline-flex;align-items:center;gap:5px;color:#80ecd1;font-size:13px}
+.method:hover {text-decoration:underline}
+.path small {color:var(--accent);margin-bottom:7px}
+@media(max-width:420px){
+  .hero h1 {font-size:clamp(32px,10.2vw,42px)}
+  .facts {font-size:13px}
+}

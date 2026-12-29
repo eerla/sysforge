@@ -114,7 +114,7 @@ export default function Backpressure(){
   const flowing=playing&&second<=burstSeconds;
   const refused=flowing&&(f.errors>0||f.dropped>0);
   return <div className={s.page}>
-    <Link href="/#concept-7">← Roadmap</Link><small> / Traffic management · 07</small>
+    <Link href="/roadmap#concept-7">← Roadmap</Link><small> / Traffic management · 07</small>
     <h1>Rate limiting &amp; backpressure</h1>
     <p>Everyone opens <b>sf.test/summer</b>. The cache is warm. {rate>capacity?<>Where do the extra <b>{fmt(rate-capacity)} clicks each second</b> go?</>:"Can this app keep up with the spike?"}</p>
     <section className={s.board}>

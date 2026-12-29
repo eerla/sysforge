@@ -17,7 +17,8 @@ Open the address printed by the dev server, normally [localhost:3000](http://loc
 
 ## Where to start
 
-- [Roadmap](http://localhost:3000/) offers ten live experiments across the first three levels of the 20-concept plan.
+- [Home](http://localhost:3000/) starts a guided URL Shortener lab or resumes a saved lab. Try the live traffic spike, watch the optional narrated tour or open the viral link challenge.
+- [Roadmap](http://localhost:3000/roadmap) offers ten live experiments across the first three levels of the 20-concept plan.
 - [Labs](http://localhost:3000/practice) offers 25 guided missions across URL Shortener, Pastebin, Rate Limiter, Notification System and Web Crawler. Each has Guided Build, Sandbox and one fixed Challenge. Start with **Wire a service**.
 - Intermediate labs, additional briefs, unfinished prototypes and archived content are separate sections below the beginner labs. The older six-level path forwards to Labs.
 

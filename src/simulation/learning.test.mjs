@@ -147,3 +147,26 @@ test("guide distinguishes a broken entry point from an app without storage",()=>
   graph.edges.pop();
   assert.match(advice(),/Connect to/);
 });
+
+test("first build only offers actions supported by the current graph",()=>{
+  const nodes=[], edges=[];
+  function next(){
+    const stats=createSimulation({...urlShortener,nodes,edges},components).snapshot();
+    return course.firstBuild({nodes,edges,stats});
+  }
+  assert.equal(next().add,"traffic");
+  nodes.push({id:"fans",type:"traffic"});
+  assert.equal(next().add,"app");
+  nodes.push({id:"api",type:"app"});
+  assert.deepEqual(next().connect,["fans","api"]);
+  edges.push(next().connect);
+  assert.equal(next().add,"database");
+  nodes.push({id:"links",type:"database"});
+  assert.deepEqual(next().connect,["api","links"]);
+  edges.push(next().connect);
+  assert.equal(next().ready,true);
+  edges.pop();
+  assert.equal(next().step,5);
+  nodes.push({id:"other",type:"app"});
+  assert.equal(next(),undefined);
+});

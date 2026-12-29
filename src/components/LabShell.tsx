@@ -55,11 +55,11 @@ export function LabShell({ meta, children, defaultTab = "lab" }: LabShellProps) 
       <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2 min-w-0">
           <Link
-            href="/"
+            href="/roadmap"
             className="inline-flex items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--foreground)] transition"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back to 14-Track Roadmap
+            Back to roadmap
           </Link>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded bg-[var(--surface-2)] px-2 py-0.5 font-medium text-[var(--foreground)]">

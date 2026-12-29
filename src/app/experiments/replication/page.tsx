@@ -61,7 +61,7 @@ function Experiment({reset}:{reset:()=>void}){
   }
 
   return <main className={s.page}>
-    <Link href="/#concept-9">← Roadmap</Link> <small> / Data &amp; storage · 09</small>
+    <Link href="/roadmap#concept-9">← Roadmap</Link> <small> / Data &amp; storage · 09</small>
     <h1>Replication</h1>
     <p>The index finds <b>/summer</b> quickly. Can a second database serve more visitors and still give everyone the latest link?</p>
     <section>

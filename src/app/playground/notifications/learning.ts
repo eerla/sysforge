@@ -9,11 +9,11 @@ const check:Check=(i,{stats},_,event)=>{
 };
 
 export const learning=scenarios("notifications","Messages",[
-  {id:"Intake",title:"Acceptance",concept:"lessonIntake",
+  {id:"Intake",startInPanel:true,title:"Acceptance",concept:"lessonIntake",
     goal:"Publish a message and find its record in the inbox.",
     hints:["Who accepted the message?","Look for a record in the database inspector.","Choose Starter, Publish and select inbox. Follow the replay to the write."],
     lesson:"Your message is stored. Delivery still needs a worker."},
-  {id:"Delivery",title:"Queue lifecycle",concept:"lessonDelivery",
+  {id:"Delivery",startInPanel:true,title:"Queue lifecycle",concept:"lessonDelivery",
     goal:"Deliver one manual message to the simulated recipient, or finish the 1,000/s run.",
     hints:["Compare acceptance with receipt.","Time only moves during Run or Advance. Watch the worker take a message.","Under Try one message, Publish and advance 25 ms twice. Reset before a timed run."],
     lesson:"The worker delivered the message after acceptance."},

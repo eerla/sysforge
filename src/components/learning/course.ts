@@ -1,4 +1,4 @@
-import type {createSimulation,Trace} from "../../simulation/engine";
+import type {createSimulation,Trace,Copy} from "../../simulation/engine";
 import type {Instance,Kind,Request} from "../../simulation/types";
 import type {ConceptId} from "./concepts";
 import type {Diagnosis,QueueExercise,Trial} from "./diagnosis";
@@ -11,10 +11,27 @@ export type Mission={
   id:string;title:string;goal:string;concept:ConceptId;
   hints:[string,string,string];lesson:string;
   add?:Kind[];
+  startInPanel?:boolean;
   exercise?:QueueExercise;
   trial?:Trial;
 };
+export type BuildStep = {step:number;title:string;detail:string} & (
+  | {add:Kind}
+  | {connect:[string,string]}
+  | {ready:true}
+);
+
+export type GuideAction =
+  | {add:Kind} | {connect:[string,string]} | {disconnect:[string,string]}
+  | {online:string;value:boolean} | {scale:string;mode:"replica"|"shard"}
+  | {request:"create"|"redirect"|"update"|"invalidate";key:string;value?:string}
+  | {wait:number} | {next:true} | {tools:true} | {pause:true};
+export type Task={title:string;why:string;label:string;action:GuideAction};
+export type GuideState=Context & {progress:Progress;mission:string;running:boolean;keys:string[];copies:(key:string)=>Copy[]};
+
 export type Course={
+  nextTask?:(state:GuideState)=>Task;
+  firstBuild?:(context:Context)=>BuildStep|undefined;
   coach?:(c:Context,node:Instance,progress:Progress)=>{metric:string;tip:string};
   id:string;
   missions:Mission[];

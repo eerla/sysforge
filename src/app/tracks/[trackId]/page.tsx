@@ -14,7 +14,7 @@ export default async function TrackPage({ params }: { params: Promise<{ trackId:
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-6">
-      <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--foreground)]">
+      <Link href="/roadmap" className="inline-flex items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--foreground)]">
         <ArrowLeft className="h-3.5 w-3.5" /> Back to roadmap
       </Link>
 

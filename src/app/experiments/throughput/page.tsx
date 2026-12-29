@@ -114,7 +114,7 @@ export default function Throughput(){
   const metric=(name:keyof typeof terms,label:string,value:string,alert=false,meaning="")=>
     <button className={s.metric} onClick={()=>explain(name)}><span>{label} ⓘ</span>{meaning&&<small>{meaning}</small>}<strong data-alert={alert}>{value}</strong></button>;
   return <div className={s.page}>
-    <Link href="/#concept-2">← Roadmap</Link> <small> / Foundations · 02</small>
+    <Link href="/roadmap#concept-2">← Roadmap</Link> <small> / Foundations · 02</small>
     <h1>Requests, latency & throughput</h1>
     <p>One person opens <b>sf.test/summer</b>. What changes when a thousand people open it together?</p>
     <section className={s.board}>

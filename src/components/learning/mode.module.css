@@ -1,0 +1,9 @@
+.mode, .repair, .repair label { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+.mode { color:#80ecd1 }
+.mode[data-mode=sandbox] { color:#bfbaff }
+.mode[data-mode=challenge] { color:#ffcc81 }
+.mode select:first-of-type { color:inherit }
+.mode select { max-width: min(44vw, 220px); font-size:13px; padding:6px; background:#111c2a; border-radius:7px; border:1px solid #34435a; color:#e6ebf8 }
+.repair input { background:#0a101d; padding:8px; width:95px; border:1px solid #566784; border-radius:8px }
+.repair { margin-top:8px; font-size:13px }
+@media(max-width:520px){.mode {gap:4px}.mode svg{display:none}.mode select{font-size:12px}}

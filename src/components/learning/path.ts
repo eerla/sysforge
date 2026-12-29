@@ -11,6 +11,10 @@ export const path=[
   {id:notifications.id,name:"Notification System",course:notifications,goal:"Deliver a burst of messages and retry failures."},
   {id:crawler.id,name:"Web Crawler",course:crawler,goal:"Explore a site without fetching pages twice."},
 ];
+// Send only the creditable IDs to client-side progress indicators.
+export const missionIds:Record<string,string[]>=Object.fromEntries(
+  path.map(({id,course})=>[id,course.missions.map(m=>m.id)])
+);
 export const total=path.reduce((n,p)=>n+p.course.missions.length,0);
 export function pathStatus(records:Record<string,string[]>){
   return path.map(p=>{
