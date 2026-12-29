@@ -1,3 +1,4 @@
+import {pageInfo} from "@/app/seo";
 import {missionIds} from "@/components/learning/path";
 import {HomeBookmarks} from "@/components/learning/HomeBookmarks";
 import Link from "next/link";
@@ -28,6 +29,9 @@ const paths = [
     icons: [Trophy],
   },
 ];
+
+export const metadata = pageInfo("/", "Interactive System Design Labs",
+  "Build a URL shortener, send traffic and fix bottlenecks. Explore five hands-on system design labs in your browser without signing up.");
 
 export default function HomePage() {
   return <div className={s.home}>

@@ -1,5 +1,7 @@
 "use client";
 
+import {measureAction} from "./analytics";
+import {labFor} from "@/simulation/engineering";
 import {useEffect,useSyncExternalStore} from "react";
 
 const storageKey="sysforge.missions.v1";
@@ -38,6 +40,10 @@ export function useHistory(id?:string,done:string[]=empty){
       delete records[id];
       localStorage.setItem(storageKey,JSON.stringify({...records,[id]:combined}));
       failed=false;
+      const lab=labFor(id);
+      if(lab)for(const mission of combined){
+        if(!previous.includes(mission))measureAction({name:"mission_completed",lab,mission});
+      }
     }catch{failed=true}
     window.dispatchEvent(new Event(event));
   },[id,key]);

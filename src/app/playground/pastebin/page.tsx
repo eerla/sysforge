@@ -92,6 +92,7 @@ function Desk({guided,awaitingDiagnosis,stage,sources,send,stats,revision,highli
           {keys.map(id=><option key={id}>{id}</option>)}
         </select>
         <button disabled={awaitingDiagnosis||!key||!origin} onClick={()=>request(false)}>Open paste</button>
+        {stage===3 && guided && <button disabled={running} onClick={()=>elapse(1000)}>Advance 1 s</button>}
         {stage===3 && <button disabled={running} onClick={()=>elapse(seconds*1000)}>Advance {seconds} s</button>}
       </div>
       <p>{(stats.elapsedMs/1000).toFixed(2)} s · {key?records.map(r=>r.id+(r.remainingMs===null?"":" ("+(r.remainingMs/1000).toFixed(2)+" s left)")).join(" · ")||"No live copies":"Choose Starter or wire a client to an app and its stores."}</p>

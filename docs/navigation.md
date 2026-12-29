@@ -1,6 +1,6 @@
 # Navigation audit · Frozen beta
 
-**Can a learner reach everything?** All ten live experiments, five beginner labs and five challenges have normal UI entry points. The two top-level choices are [Roadmap](http://localhost:3000/roadmap) for concepts and [Labs](http://localhost:3000/practice) for missions, progress and challenges. The **Outside the beginner beta** disclosure keeps existing work accessible without treating it as planned releases. The **10 planned concepts** link opens level 4. Levels 4 and 5 each contain five proposals.
+**Can a learner reach everything?** All ten live experiments, five beginner labs and five challenges have normal UI entry points. The two top-level choices are [Roadmap](http://localhost:3000/roadmap) for concepts and [Labs](http://localhost:3000/practice) for missions, progress and challenges. The separate [archive](http://localhost:3000/archive) keeps older work off the Labs page. Existing practice bookmarks forward to the matching section. The **10 planned concepts** link opens level 4. Levels 4 and 5 each contain five proposals.
 
 ## What happened to /practice/path#level-1?
 
@@ -19,8 +19,8 @@ The old page is a compatibility entry. [Level 1](http://localhost:3000/practice/
 | `/practice#<lab-id>` | Anchors for the seven guided cards. Only one mission list opens at a time. View missions reveals a numbered list with concepts, Done and Up next. Practice independently contains Sandbox and any Challenge. Optional resources groups related concepts, primers and design briefs where available. |
 | `/playground/<lab-id>` | Shared workspace. Use the three mode buttons in a beginner lab. A Challenge link under View missions → Practice independently opens its test directly. [Mode links and goals](product-guide.md#challenge). |
 | `/practice/path#level-0` through `#level-5` | Legacy links only. Levels 0–2 open URL Shortener, 3 opens Notifications, 4 opens Intermediate labs and 5 opens design briefs. Without a recognized hash the destination is Labs. |
-| `/problems/<slug>` | Five Design brief links under View missions. Expand [More design briefs](http://localhost:3000/practice#cases) for the other 13. A matching name alone does not mean a playable lab exists. |
-| `/practice#previews` | Expand [Unfinished prototypes](http://localhost:3000/practice#previews) for three draft playgrounds. These contain sample content from other systems. |
+| `/problems/<slug>` | Five Design brief links under View missions. Expand [More design briefs](http://localhost:3000/archive#cases) for the other 13. A matching name alone does not mean a playable lab exists. |
+| `/archive#previews` | Expand [Unfinished prototypes](http://localhost:3000/archive#previews) for three draft playgrounds. These contain sample content from other systems. |
 
 ### Route inventory
 
@@ -29,11 +29,11 @@ The production route manifest contains 63 concrete page paths excluding framewor
 - Main pages (2) — `/`, `/practice`.
 - Experiments (10), under `/experiments/` — `backpressure`, `bottlenecks`, `caching`, `indexing`, `load-balancing`, `networking`, `replication`, `scaling`, `sharding`, `throughput`.
 - Beginner playgrounds (5), under `/playground/` — `url-shortener`, `pastebin`, `rate-limiter`, `notifications`, `web-crawler`.
-- Beyond the cohort (2), under `/playground/` — `chat-application`, `news-feed`. Expand [Intermediate labs](http://localhost:3000/practice#intermediate).
+- Beyond the cohort (2), under `/playground/` — `chat-application`, `news-feed`. Expand [Intermediate labs](http://localhost:3000/archive#intermediate).
 - Prototypes (3), under `/playground/` — `file-storage`, `api-gateway`, `search-autocomplete`.
 - Briefs (18), under `/problems/` — `ai-agent-orchestrator`, `api-gateway`, `chat-application`, `file-storage`, `job-scheduler`, `kafka-messaging-system`, `llm-gateway`, `multi-region-ledger`, `news-feed`, `notification-system`, `rag-hybrid-search`, `rate-limiter`, `realtime-analytics-pipeline`, `search-autocomplete`, `uber-dispatch`, `url-shortener`, `youtube-streaming`, `zero-downtime-sharding`. The five linked to guided playgrounds are URL Shortener, Rate Limiter, Notification System, Chat Application and News Feed.
 - Archived simulations (6), under `/labs/` — `consistent-hashing`, `llm-latency-cost`, `rag-hybrid-search`, `rate-limiter`, `url-shortener`, `watermarks-windowing`. The URL Shortener and Rate Limiter here are older implementations. Share the `/playground/` links for the beta.
-- Archived outlines (14), under `/tracks/` — `ai-systems`, `caching`, `data-engineering`, `databases`, `distributed-systems`, `fundamentals`, `infrastructure`, `messaging`, `microservices`, `networking`, `observability`, `reliability`, `security`, `staff-leadership`. These display topic titles. Expand [Archive](http://localhost:3000/practice#archive), then Topic outlines. The six earlier simulations are also listed in Archive.
+- Archived outlines (14), under `/tracks/` — `ai-systems`, `caching`, `data-engineering`, `databases`, `distributed-systems`, `fundamentals`, `infrastructure`, `messaging`, `microservices`, `networking`, `observability`, `reliability`, `security`, `staff-leadership`. These display topic titles. Expand [Archive](http://localhost:3000/archive#archive), then Topic outlines. The six earlier simulations are also listed in Archive.
 - Compatibility entries (3) — `/practice/path`, `/library` and `/playground/notification-intake`. The latter redirects to Notifications. Library preserves `#cases` and `#previews` under Labs, sends `#labs` to Labs and otherwise opens the roadmap, including `#curriculum`.
 
 ### Other link behavior
@@ -52,3 +52,10 @@ Observe whether new learners find Start, find a saved workspace under View missi
 [Home](../src/app/page.tsx) · [Roadmap](../src/components/learning/ConceptMap.tsx) · [Labs](../src/components/learning/BeginnerPath.tsx) · [Bookmark mapping](../src/components/learning/legacyNavigation.ts) · [Mission order](../src/components/learning/path.ts) · [Returning learners](../src/components/learning/ContinueLab.tsx) · [Intermediate inventory](../src/components/learning/intermediate.ts) · [Catalog](../src/content/catalog.ts) · [Mode and draft resolution](../src/components/learning/resume.ts).
 
 After a build, compare the page paths in `.next/prerender-manifest.json` against this list. Check menu entries and fragment destinations in the browser separately. The manifest alone cannot verify client-side selection or discoverability.
+
+## Launch essentials
+
+- The footer links to public GitHub Issues for feedback. A GitHub account is needed to post. Never include private URLs or credentials.
+- Tab to Skip to content. The homepage demo offers Pause and Step 1s during a run. Reduced motion starts in manual mode.
+- The sitemap covers the home, practice, roadmap and methodology pages, five beginner playgrounds, ten experiments and three matching design briefs. Mission and mode links share their lab's canonical URL.
+- Archive, prototype, retired and intermediate pages stay out of the sitemap. Check the production origin in `src/app/seo.ts` if the domain changes.

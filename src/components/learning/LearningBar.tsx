@@ -1,5 +1,7 @@
 "use client";
 
+import {measureAction} from "./analytics";
+import {labFor} from "@/simulation/engineering";
 import Link from "next/link";
 import {ReviewConcepts} from "./PracticeLinks";
 import {Primer} from "./Primer";
@@ -11,14 +13,20 @@ import s from "./learning.module.css";
 import {DiagnosisPanel,TrialPanel,type ExerciseControls} from "./DiagnosisPanel";
 import {identified} from "./diagnosis";
 
-export function Help({mission}:{mission:Mission}){
+export function Help({mission,courseId}:{mission:Mission;courseId:string}){
   const [count,reveal]=useState(0);
   const [reading,read]=useState(false);
   const concept=concepts[mission.concept];
   return <>
     <div className={s.help}>
       <button aria-label={"Learn about "+concept.title} aria-expanded={reading} onClick={()=>read(!reading)}><BookOpen size={14}/>{concept.title}</button>
-      <button onClick={()=>reveal(count===3?0:count+1)}><Lightbulb size={14}/>{["Get a hint","Next hint","Reveal solution","Hide hints"][count]}</button>
+      <button onClick={()=>{
+        const lab=labFor(courseId);
+        if(lab && (count===0 || count===2))measureAction({
+          name:count===0?"hint_requested":"solution_revealed",lab,mission:mission.id
+        });
+        reveal(count===3?0:count+1);
+      }}><Lightbulb size={14}/>{["Get a hint","Next hint","Reveal solution","Hide hints"][count]}</button>
     </div>
     {reading && <div className={s.read}><p>{concept.idea}</p><p>{concept.example}</p><b>Try it</b> {concept.tryIt}</div>}
     {count>0 && <div className={s.read}>{mission.hints.slice(0,count).map((text,i)=><p key={i}><b>{["Observe","Think","Solution"][i]}</b> {text}</p>)}</div>}
@@ -83,7 +91,7 @@ export function LearningBar({externalMode,challengeMode,pause,firstJourney,earne
       {opening && done && <Link className={s.win} href="/roadmap">✓ First link complete · Roadmap →</Link>}
       {done && !first && !(compact && reviewing && diagnosis) && <button disabled={locked && sequential>=0} className={reviewing && compact?undefined:s.next} onClick={()=>sequential<0?toggle(false):choose(sequential)}>
         {sequential<0?"Explore Sandbox":compact?(sequential===index+1?"Next · ":"Resume · ")+missions[sequential].title:"Next mission"}<ArrowRight size={14}/></button>}
-      <Help key={mission.id+":"+!!repairing} mission={repairing && rule?{...mission,hints:rule.recoveryHints}:mission}/>
+      <Help courseId={course.id} key={mission.id+":"+!!repairing} mission={repairing && rule?{...mission,hints:rule.recoveryHints}:mission}/>
     </div>}
   </section>;
 }

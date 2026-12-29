@@ -2,10 +2,12 @@ import type {Attempt,Context,Course,Mission,Progress} from "./course";
 
 export type RunDecision={
   label:string;
+  describe:(value:string)=>string;
   options:string[];
   generate?:(choice:string)=>import("../../simulation/types").Challenge["generate"];
-  setting?:{kind:"limiter"|"scheduler"|"queue";field:"limit"|"burst"|"gapMs"|"maxAttempts"};
+  setting?:{kind:"limiter"|"scheduler"|"queue";field:"limit"|"burst"|"gapMs"|"maxAttempts"|"entries"};
   matches:(stats:Context["stats"],choice:string)=>boolean;
+  finished:(stats:Context["stats"])=>boolean;
   feedback:(stats:Context["stats"])=>string;
 };
 
@@ -23,7 +25,7 @@ export type RunCheck={
   verified?:(stats:Context["stats"])=>boolean;
 };
 
-export type RunAttempt={mission:string;prediction:string;choice?:string;tested?:string;baseline?:number;started?:boolean;evidence?:string;answer?:number};
+export type RunAttempt={mission:string;prediction:string;choice?:string;tested?:string;last?:string;previous?:string;baseline?:number;started?:boolean;evidence?:string;answer?:number};
 
 export function predictRun(p:Progress,m:Mission,choice:string):Progress{
   if(!m.check?.predictions.includes(choice) || p.attempt?.started)return p;
@@ -42,11 +44,19 @@ export function chooseDesign(p:Progress,m:Mission,choice:string):Progress{
 export function startRun(p:Progress,m:Mission):Progress{
   const a=p.attempt;
   if(!a || a.mission!==m.id || !m.check?.predictions.includes(a.prediction))return p;
-  return {...p,attempt:{mission:m.id,prediction:a.prediction,baseline:a.baseline,choice:a.choice,tested:a.choice,started:true}};
+  return {...p,attempt:{mission:m.id,prediction:a.prediction,baseline:a.baseline,choice:a.choice,tested:a.choice,previous:a.last??a.previous,started:true}};
 }
 
 function award(p:Progress,id:string):Progress{
   return p.done.includes(id)?p:{...p,done:[...p.done,id]};
+}
+
+// The manual trace identifies the actual instance, even with custom names or multiple stores.
+export function inspectResult(p:Progress,m:Mission,node:string):Progress{
+  const target=p.inspection;
+  if(!m.inspectResult || target?.mission!==m.id)return p;
+  if(target.node!==node)return {...p,inspection:{...target,retry:true}};
+  return award({...p,inspection:undefined},m.id);
 }
 
 export function interpretRun(p:Progress,m:Mission,answer:number):Progress{
@@ -63,8 +73,12 @@ export function assess(course:Course,p:Progress,c:Context,event?:Attempt,connect
   const m=course.missions[c.stage];
   if(!m)return p;
   const observed=course.observe(p,c,event);
-  const result={...observed,done:p.done,attempt:p.attempt};
+  const result:Progress={...observed,done:p.done,attempt:p.attempt,inspection:p.inspection};
   const a=p.attempt;
+  const decision=m.check?.decision;
+  if(decision && c.tick && a?.mission===m.id && a.tested && !a.last && decision.finished(c.stats)){
+    result.attempt={...a,last:decision.describe(a.tested)+" \u00b7 "+m.check!.evidence(c.stats)};
+  }
   if(m.check?.baseline && a?.started && a.mission===m.id && c.tick && !a.baseline){
     const baseline=m.check.baseline(c.stats);
     return baseline?{...result,attempt:{...a,baseline}}:result;
@@ -78,7 +92,12 @@ export function assess(course:Course,p:Progress,c:Context,event?:Attempt,connect
     const setting=rule?.setting;
     if(setting && !c.nodes.some(n=>n.type===setting.kind && c.stats.metrics[n.id]?.finished>0 &&
       n.config?.[setting.field]===Number(a.tested)))return result;
-    return {...result,attempt:{...a,evidence:m.check.evidence(c.stats,a.baseline)}};
+    return {...result,attempt:{...result.attempt!,evidence:m.check.evidence(c.stats,a.baseline)}};
+  }
+  if(m.inspectResult){
+    const node=result.facts.inspectNode;
+    if(event && node && c.stats.metrics[node])result.inspection={mission:m.id,node};
+    return result;
   }
   if(m.trial)return observed.diagnosis?.recovered?award(result,m.id):result;
   if(m.exercise)return result; // The live recovery timer awards this mission.

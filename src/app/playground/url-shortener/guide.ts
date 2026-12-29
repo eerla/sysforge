@@ -64,9 +64,14 @@ export function nextTask(c:GuideState):Task {
       if(cache)return task("Let the reads reach storage","A cache hit would hide which database answered. Keep the database wire.","Disconnect "+a.id+" → "+cache.id,{disconnect:[a.id,cache.id]});
     }
     if(stats.pending)return task("Finish outstanding work","Let requests already in flight finish before changing storage.","Drain requests",{wait:5000});
-    if(db.pair?.mode!==mission)return mission==="replica"
-      ?task("Make a second copy","Copy existing records so both databases can handle reads.","Add read replica",{scale:db.id,mode:"replica"})
-      :task("Divide records by short code","Each code will have one owner. This changes how the data is stored.","Split into shards",{scale:db.id,mode:"shard"});
+    if(db.pair?.mode!==mission){
+      const replica=mission==="replica";
+      const goal=replica?"Can either database answer for the same code?":"Can two codes have different owners?";
+      const reason=db.pair?(replica?"Shards split the records. Each code still has just one owner.":"Replicas hold the same records. Each database still needs space for every link."):"Choose a layout and inspect the records on the canvas.";
+      const change=task(goal,reason,replica?"Add read replica":"Split into shards",{scale:db.id,mode:mission});
+      if(!db.pair)change.alternative={label:replica?"Split into shards":"Add read replica",action:{scale:db.id,mode:replica?"shard":"replica"}};
+      return change;
+    }
     if(db.pair.primaryOnly&&mission==="replica")return task("Allow reads on the copy","Select "+db.id+" and change Reads to Take turns.","Open tools",{tools:true});
     if(mission==="replica"&&stats.metrics[db.id].group?.pending)return task("The replica is catching up","A new record needs time to reach the second copy.","Advance simulated time",{wait:db.pair.lagMs??3000});
   }
@@ -80,7 +85,7 @@ export function nextTask(c:GuideState):Task {
     }
   }
   const stored=(k:string)=>k&&c.copies(k).some(r=>r.kind==="database"&&r.value!==undefined);
-  const key=[mission==="fresh"?f.changed:"",f.created,f.filled,...c.keys].find(stored);
+  const key=[mission==="fresh"?f.pendingChange||f.changed:"",f.created,f.filled,...c.keys].find(stored);
   const create=(name:string,why:string)=>task("Save a link to test",why,"Create sf.test/"+name,{request:"create",key:name,value:"https://example.com/"+name});
   function unused(base:string){
     let key=base;
@@ -95,6 +100,10 @@ export function nextTask(c:GuideState):Task {
   if(mission==="hit"||mission==="fresh"){
     const copies=c.copies(key);
     const warm=apps.every(a=>links(a,"cache").some(n=>copies.some(r=>r.id===n.id&&r.value!==undefined)));
+    if(mission==="fresh" && f.pendingChange===key && warm){
+      if(f.staleRead===key)return task("A visitor got the old address","The database changed but the cache still served the old venue. Which copy needs to go?","Clear cached copy",{request:"invalidate",key});
+      return open("What will visitors see?","Only the database changed. Test the link while the old address is still cached.");
+    }
     if(mission==="fresh"&&f.changed===key&&copies.some(r=>r.kind==="database"&&r.value===f.destination))
       return open("Check the new address","The database changed and cached copies were invalidated. Follow the next lookup.");
     if(!warm)return open("Start with a cache miss","The code is in storage. Watch the app read it and fill the empty cache.");
@@ -103,12 +112,14 @@ export function nextTask(c:GuideState):Task {
       return open("Now try the same link","The cache has a copy. Will the request still reach the database?");
     }
     const value=copies.some(r=>r.value==="https://example.com/winter")?"https://example.com/spring":"https://example.com/winter";
-    return task("The concert moved","Save "+value+" and invalidate the cached address so visitors see the new venue.","Update and invalidate",{request:"update",key,value});
+    return {...task("The concert moved","The link is cached. How should we save "+value+" so the next visitor gets the new address?","Update and invalidate",{request:"update",key,value}),
+      alternative:{label:"Update database only",action:{request:"update",key,value,strategy:"database"}}};
   }
   if(share){
     const group=JSON.stringify([entry.id,key,c.copies(key).find(r=>r.kind==="database")?.value]);
     if(mission==="survive"&&f.pair===group&&pair.length===2){
-      if(!testing)return task("Simulate a server failure","Both servers handled this code. Take one offline and leave the balancer connected.","Take "+pair[0].id+" offline",{online:pair[0].id,value:false});
+      if(!testing)return {...task("Which server can you lose?","Choose one to take offline. Predict who will handle the next click.","Take "+pair[0].id+" offline",{online:pair[0].id,value:false}),
+        alternative:{label:"Take "+pair[1].id+" offline",action:{online:pair[1].id,value:false}}};
       return open("Can the link survive?","One app is offline. Watch which server handles this click.");
     }
     return open(f.group===group?"Try another click":"Trace a click through the balancer",f.group===group?"The previous click reached "+f.app+". Watch whether the next one takes a different route.":"Open the same link twice to see which app answers each time.");

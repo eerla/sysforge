@@ -1,6 +1,6 @@
 # SysForge · Beginner beta
 
-**Feature freeze for learner validation.** The question for this release is whether a beginner can change a system, spot a failure, repair it and explain the result using evidence. The [mission completion plan](playground-todo.md#mission-completion-plan) is the active exception to the content freeze. Phase D is next. Complete Phase E before the moderated pilot.
+**Feature freeze for learner validation.** The question for this release is whether a beginner can change a system, spot a failure, repair it and explain the result using evidence. The [mission completion plan](playground-todo.md#mission-completion-plan) has reached the [Phase E rehearsal](mission-validation.md). Hold features steady for one moderated pilot before the five-person study.
 
 [Product design](sysforge_master_blueprint.md) · [Architecture](simulation-platform-plan.md) · [Learning path](curriculum-blueprint.md) · [Product guide](product-guide.md) · [Navigation audit and route inventory](navigation.md) · [Study protocol](beginner-usability.md) · [Learner tasks](beginner-task-cards.md) · [Blank scorecard](beginner-scorecard.csv)
 
@@ -40,3 +40,5 @@ A mission is one guided task. A Challenge is a timed test of an architecture. A 
 | [231-topic audit](curriculum-audit.csv) and [RAG sample](rag_lab_sample.html) | Historical data and standalone mockup, excluded from release counts |
 
 Use this page for release scope and the [route inventory](navigation.md) for what is exposed. If they diverge from the implementation, reconcile them against the registry and the built routes before changing learner-facing content.
+
+[Activation funnel and event checks](activation.md) covers Phase F2 measurement.

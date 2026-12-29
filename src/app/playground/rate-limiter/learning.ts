@@ -7,7 +7,10 @@ import type {RunDecision} from "../../../components/learning/completion";
 function budget(profile:number):RunDecision{
   const field=profile===1?"burst":"limit";
   return {
-    label:profile===1?"How many tokens should the bucket hold?":"Choose the client limit per 1,000 ms.",
+    label:profile===1?"Tokens refill at 10/s in the starter. How many should fit at once?":
+      profile===0?"Ten clicks arrive just before the reset and ten just after. Pick the smallest limit that lets both bursts through.":
+        "The same bursts now share a rolling second. How many approvals should fit?",
+    describe:value=>profile===1?value+" tokens":value+" per window",
     options:profile===1?["4","5","6","8"]:["5","10","15"],
     setting:{kind:"limiter",field},
     matches(stats,choice){
@@ -15,9 +18,15 @@ function budget(profile:number):RunDecision{
       return checks?.length===60 && checks.every(e=>e[field]===Number(choice) && e.window===1000 && e.limit===10 &&
         e.policy===["fixed","token","sliding"][profile]);
     },
+    finished:stats=>rateReport(stats,profile).done,
     feedback(stats){
       const r=rateReport(stats,profile);
-      return stats.successes+" allowed, peak "+r.peak+"/s. "+(r.feedback||"Check the 1,000 ms window and client limit of 10.");
+      if(!r.errors && !stats.pending && stats.arrivals===60){
+        if(profile===0 && r.peak<20)return "Compare the allowances just before and after the clock resets.";
+        if(profile===1)return stats.successes<24?"The bucket ran dry too soon. How much could it hold at the start?":"Check both the initial burst and refill rate.";
+        if(profile===2)return r.peak>10?"Too many requests fit in one second. Try a smaller budget.":"How many more requests could fit without exceeding ten per second?";
+      }
+      return r.feedback||"Check the 1,000 ms window and client limit of 10.";
     }
   };
 }
@@ -35,7 +44,7 @@ export const learning=scenarios("rate-limiter","Decisions",[
       return stats.successes+" allowed · "+r.limited+" limited · peak "+r.peak+" in one second";
     }
   },title:"Clock boundaries",concept:"lessonFixed",
-    goal:"Expose 20 approvals in a rolling second under a 10-per-second fixed limit.",
+    goal:"Can a clock reset let twice the allowance through in one second?",
     hints:["What changes at one second?","Select checks 10 and 11 and compare allowances.","Choose 10 and Run. Compare the last request before the reset with the first after it."],
     lesson:"A clock reset permitted twice the expected burst."},
   {id:"Bucket",check:{
@@ -80,13 +89,13 @@ export const learning=scenarios("rate-limiter","Decisions",[
       retry:"Two servers can run equally fast while keeping different records for Alice.",
       repair:"Keep both apps active. Run again and allow 30 of 60, with at most 10 in any second and no service errors.",
       reflection:"A 429 is an intentional refusal. What would happen if the shared counter went offline?",
-      recoveryHints:["Look at outgoing wires on east and west.","A client should spend one budget regardless of which server answers.","Select west, remove west → counterB with ×, then Connect to counterA and Run again."],
+      recoveryHints:["Look at outgoing wires on east and west.","A client should spend one budget regardless of which server answers.","Select west. Change Request counter from counterB to counterA, then run again."],
       evidence({stats}){
         const r=rateReport(stats,3);
         if(r.done) return stats.successes+" allowed · "+r.limited+" limited · peak "+r.peak+"/s · "+r.errors+" errors";
       }
     },
     goal:"Keep two servers active while enforcing one allowance per client.",
-    hints:["Compare counter names in the decisions.","Both apps need to consult one source of truth.","Remove west → counterB. Connect west to counterA and rerun."],
+    hints:["Compare counter names in the decisions.","Both apps need to consult one source of truth.","Select west, choose counterA under Request counter and rerun."],
     lesson:"Both servers used the same allowance."}
 ],check);

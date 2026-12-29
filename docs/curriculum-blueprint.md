@@ -30,6 +30,6 @@ The [beginner path](../src/components/learning/path.ts) supplies 25 missions. UR
 
 ## Beyond the study
 
-[Chat Application and News Feed](../src/components/learning/intermediate.ts) have four missions each. Their progress is separate. Prototype pages, briefs and earlier interactive labs are available under **Outside the beginner beta**. See [navigation](navigation.md) for links and bookmark behavior.
+[Chat Application and News Feed](../src/components/learning/intermediate.ts) have four missions each. Their progress is separate. Prototype pages, briefs and earlier interactive labs are available at `/archive`. See [navigation](navigation.md) for links and bookmark behavior.
 
 The [231-topic audit](curriculum-audit.csv) records the older taxonomy. Use the [validation decision](README.md) to decide what comes after the beginner cohort.
