@@ -64,7 +64,7 @@
 .meter{height:4px;background:#354161;border-radius:4px;overflow:hidden;margin-top:7px}
 .meter i{height:100%}
 .canvas :global(.react-flow__handle){width:15px;height:15px;background:#66e4c0;border:3px solid #101827;cursor:crosshair}
-.canvas :global(.react-flow__handle-left){background:#99b7ff}
+.canvas :global(.react-flow__handle-left),.canvas :global(.react-flow__handle-top){background:#99b7ff}
 .inspector label{font-size:12px;margin-bottom:9px}
 .inspector input,.inspector select{min-width:0;width:85px;padding:6px 4px;background:#0d1320;border:1px solid #3b4863;border-radius:6px}
 .inspector select{width:106px}
@@ -154,3 +154,54 @@
   .page[data-studio] .inspector>*{flex-shrink:0}
 }
 @media(max-width:700px){.canvas:has(.badge div){padding-top:134px}}
+
+.firstBuild {
+  display:flex; justify-content:space-between; align-items:center; gap:16px;
+  padding:18px 22px; margin:8px 0; background:#121c2b; border:1px solid #2b4054; border-radius:14px;
+}
+.firstBuild h2{font-size:20px;font-weight:680;margin:4px 0}
+.firstBuild p{color:#c2cfe3;line-height:1.5}
+.page .firstBuild small{color:var(--mint);font-size:12px}
+.page .firstBuild button:not(:global(.react-flow__controls-button)){
+  color:#09252b; background:var(--mint); font-weight:650; min-height:42px; white-space:nowrap;
+}
+.firstBuild button[draggable=true]{cursor:grab}
+.firstBuild button+small{display:block;margin-top:6px;text-align:center}
+.page[data-building=true] .work{grid-template-columns:minmax(0,1fr);border-radius:14px;margin-bottom:8px}
+.page[data-building=true] .canvas{height:100%;min-height:220px}
+.page[data-building=true] .card[data-selected=true]{outline:2px solid var(--mint)}
+@media(max-width:900px){
+  .firstBuild{flex-direction:column;align-items:stretch;padding:12px;gap:10px}
+  .firstBuild h2{font-size:17px}
+  .firstBuild button{width:100%;justify-content:center}
+  .page[data-building=true] .work{flex:1 0 280px;display:flex;flex-direction:column}
+  .page[data-building=true] .canvas{flex:1;min-height:280px}
+}
+
+.page[data-building=true] .canvas :global(.react-flow__controls){display:none}
+
+.guideTools,.modeIntro{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:#bdcbe3;margin:5px 0 10px}
+.guideTools:has(+ .loadGuide){margin-bottom:0}
+.loadGuide,.modeIntro{border:1px solid #314360;border-radius:12px;background:#101b2c;padding:12px 16px}
+.loadGuide{margin:10px 0}
+.modeIntro strong{font-size:15px;color:#c4bcff}
+.modeIntro span{flex:1 1 280px}
+.page[data-mode=challenge] .modeIntro{background:#211d1c;border-color:#57432f}
+.page[data-mode=challenge] .modeIntro strong{color:#ffd08a}
+.page[data-mode] .header{flex-wrap:wrap}
+.page[data-mode] .tools{flex-wrap:wrap}
+.page[data-mode] .loadGuide h2{font-size:16px;font-weight:650}
+.page[data-mode] .guideTools button:not(:global(.react-flow__controls-button)){font-size:12px;padding:5px 8px}
+.guideTools strong{color:var(--mint);font-size:12px;font-weight:550;margin-right:auto}
+@media(min-width:901px){
+  .page[data-studio] .work[data-editor=true][data-palette=false]{grid-template-columns:minmax(0,1fr) 240px}
+  .page[data-studio] .work[data-editor=true][data-inspector=false]{grid-template-columns:202px minmax(0,1fr)}
+  .page[data-studio] .work[data-editor=true][data-inspector=false][data-palette=false]{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px){
+  .page[data-mode] .saveState{display:none}
+  .page[data-mode] .guideTools{gap:4px}
+  .page[data-mode] .guideTools button:not(:global(.react-flow__controls-button)){font-size:11px;padding:5px}
+}
+
+@media(min-width:901px){.page .guideTools button.arrange:not(:global(.react-flow__controls-button)){display:none}}

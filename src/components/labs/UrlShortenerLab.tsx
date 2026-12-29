@@ -112,7 +112,7 @@ export function UrlShortenerLab() {
   const line = (active: boolean) => <span className={s.line} data-active={active}/>;
   if (live) return <TrafficBench guide={() => setLive(false)} />;
   return <div className={s.page}>
-    <header><Link href="/"><ArrowLeft size={15}/> Roadmap</Link><button onClick={() => setLive(true)}>Live workspace</button><button onClick={reset}><RotateCcw size={14}/> Start over</button></header>
+    <header><Link href="/roadmap"><ArrowLeft size={15}/> Roadmap</Link><button onClick={() => setLive(true)}>Live workspace</button><button onClick={reset}><RotateCcw size={14}/> Start over</button></header>
     <h1>Design a URL shortener</h1>
     <ol>{chapters.map((name,i) => <li key={name} aria-current={chapter===i?"step":undefined} data-done={chapter>i || sandbox}>0{i+1} {name}</li>)}</ol>
     <div className={s.grid}>

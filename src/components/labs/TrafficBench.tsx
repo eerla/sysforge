@@ -70,7 +70,7 @@ export function TrafficBench({guide}:{guide:()=>void}) {
     </g>;
   }
   return <div className={s.wrap}>
-    <header><Link href="/"><ArrowLeft size={15}/> Roadmap</Link><Link href="/playground/url-shortener">Blank canvas ↗</Link><button onClick={guide}>Guided story →</button></header>
+    <header><Link href="/roadmap"><ArrowLeft size={15}/> Roadmap</Link><Link href="/playground/url-shortener">Blank canvas ↗</Link><button onClick={guide}>Guided story →</button></header>
     <h1>URL shortener <span>Live workspace</span></h1>
     <p>Keep <b>sf.test/gig7</b> running at 2,500 clicks per second. Add capacity and wire up a cache without stopping traffic.</p>
     <div className={s.tools}>

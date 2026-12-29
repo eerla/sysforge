@@ -137,11 +137,11 @@ export function LabMap(){
   }
   return <div className={s.page}>
     <h1>Practice labs</h1>
-    <p>New here? Start with URL Shortener. Choose View missions to see the steps or practice on your own.</p>
+    <p>Start with URL Shortener. Select View missions to build with guidance, experiment freely in Sandbox or test a design against a Challenge.</p>
     {unavailable && <p>Progress cannot be saved in this browser.</p>}
     {beginner.map(row)}
     <div className={s.extra}>
-      <Link href="/#concept-11">View the 10 planned concepts →</Link>
+      <Link href="/roadmap#concept-11">View the 10 planned concepts →</Link>
     </div>
     <details className={s.collection}>
       <summary>Outside the beginner beta · Other labs and archive</summary>

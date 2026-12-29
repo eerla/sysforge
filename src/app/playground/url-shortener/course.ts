@@ -1,5 +1,6 @@
+import {nextTask} from "./guide.ts";
 import {problemMessage} from "./explainFailure.ts";
-import {dependencies,type Course,type Context} from "../../../components/learning/course.ts";
+import {dependencies,type Course,type Context,type BuildStep} from "../../../components/learning/course.ts";
 
 function routing(c:Context){
   const sources=c.nodes.filter(n=>n.type==="traffic");
@@ -8,7 +9,27 @@ function routing(c:Context){
   return {sources,routers,apps,ready:apps.some(n=>dependencies(c,n.id,"database").length)};
 }
 
+// Only guide the simple path. Preserve the full editor for custom or unhealthy layouts.
+export function firstBuild(c:Context):BuildStep|undefined {
+  if(c.stage!==2 && routing(c).ready && c.nodes.every(n=>c.stats.metrics[n.id]?.online)){
+    return {step:6,title:"Your request path is ready",detail:"Fans can reach the app, and the app can reach the database. Try a request in the simulation.",ready:true};
+  }
+  const types=new Set(c.nodes.map(n=>n.type));
+  if(types.size!==c.nodes.length || c.nodes.some(n=>!["traffic","app","database"].includes(n.type)
+    || !c.stats.metrics[n.id].online)) return;
+  const source=c.nodes.find(n=>n.type==="traffic");
+  const app=c.nodes.find(n=>n.type==="app");
+  const db=c.nodes.find(n=>n.type==="database");
+  if(!source) return {step:1,title:"Who opens the link?",detail:"Your visitors are concert fans. Add a traffic generator to simulate them clicking /summer.",add:"traffic"};
+  if(!app) return {step:2,title:"Who handles the click?",detail:"The app server receives each click and looks up the ticket page for /summer.",add:"app"};
+  if(!dependencies(c,source.id,"app").length) return {step:3,title:"Send clicks to the app",detail:`Connect the traffic generator (${source.id}) to the app server (${app.id}).`,connect:[source.id,app.id]};
+  if(!db) return {step:4,title:"Where will the link be saved?",detail:"Add a database to remember each short code and its destination.",add:"database"};
+  if(!dependencies(c,app.id,"database").length) return {step:5,title:"Give the app access to storage",detail:"Connect the application server to the database so it can save and find links.",connect:[app.id,db.id]};
+  return {step:6,title:"Your request path is ready",detail:"All three components are connected.",ready:true};
+}
+
 export const course:Course={
+  firstBuild,nextTask,
   id:"url-shortener",
   coach(c,node,progress){
     const m=c.stats.metrics[node.id];
@@ -122,8 +143,17 @@ export const course:Course={
           }
         }
         if(facts.created===key) done.add("link");
-        if(steps.some(h=>h.kind==="cache" && h.action==="stored")) facts.filled=key;
-        if(facts.filled===key && steps.some(h=>h.kind==="cache" && h.action==="hit")) done.add("hit");
+        if(steps.some(h=>h.kind==="cache" && h.action==="stored")){
+          facts.filled=key;
+          facts.missMs=String(event.trace.elapsedMs);
+        }
+        if(facts.filled===key && steps.some(h=>h.kind==="cache" && h.action==="hit")){
+          if(!done.has("hit")){
+            facts.firstMissMs=facts.missMs;
+            facts.firstHitMs=String(event.trace.elapsedMs);
+          }
+          done.add("hit");
+        }
         if(facts.changed===key && result.value===facts.destination && steps.some(h=>h.kind==="database" && h.action==="hit")) done.add("fresh");
         const router=steps.find(h=>h.kind==="balancer")?.node;
         const app=steps.find(h=>h.kind==="app" && h.from===router)?.node;
@@ -147,7 +177,9 @@ export const course:Course={
   advise(c){
     const {sources,routers,apps,ready}=routing(c);
     if(!sources.length) return "Start with a traffic generator. It represents the fans.";
+    if(!c.nodes.some(n=>n.type==="app")) return "Add an application server to handle clicks.";
     if(!apps.length) return routers.length?"The balancer needs an application server to receive requests.":"The client has no destination. Select it and use Connect to to choose a server.";
+    if(!c.nodes.some(n=>n.type==="database")) return "Add a database to remember each short code and its destination.";
     if(!ready) return "The app can receive requests but has nowhere to save links. Connect it to a database.";
     const busy=c.nodes.find(n=>c.stats.metrics[n.id]?.backlog>=20);
     if(busy && course.missions[c.stage??0]?.id!=="load") return busy.id+" has "+c.stats.metrics[busy.id].backlog+" waiting. Lower traffic or increase its capacity to help it catch up.";

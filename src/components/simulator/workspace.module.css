@@ -61,3 +61,13 @@ body:has(.studio) > footer{display:none}
   .studio .toolbar button.close{padding:4px}
   .drawer{padding-inline:7px}
 }
+
+.studio[data-building=true] .toolbar,
+.studio[data-building=true] .dock:has(.drawer[hidden]){display:none}
+.studio[data-building=true] .drawer{height:auto;max-height:35dvh;padding:12px}
+.studio[data-building=true] .toolbar[data-dev=true]+.drawer{padding-left:48px}
+
+.studio[data-building=true] .drawer{max-height:42dvh}
+@media(max-width:700px){.studio[data-building=true] .toolbar[data-dev=true]+.drawer{padding-left:12px;padding-bottom:42px}}
+
+@media(max-width:700px){.studio[data-mode] .saveState{display:none}}

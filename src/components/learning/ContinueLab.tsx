@@ -1,8 +1,10 @@
 "use client";
 
+import {ArrowRight} from "lucide-react";
 import Link from "next/link";
 import {useSyncExternalStore} from "react";
 import {draftKey,lastLabKey} from "./resume";
+import {useHistory} from "./history";
 import {labNames} from "./conceptLinks";
 import s from "./conceptMap.module.css";
 
@@ -22,9 +24,22 @@ function readLast(){
   }catch{return ""}
 }
 
-export function ContinueLab(){
+export function ContinueLab({primary=false,missions}:{primary?:boolean;missions?:Record<string,string[]>}){
   const route=useSyncExternalStore(subscribe,readLast,()=>"");
-  return route?<div className={s.live}><Link href={"/playground/"+route}>
-    Continue learning · {labNames[route.split("?")[0]]} →
+  const {records,unavailable}=useHistory();
+  const lab=route.split("?")[0];
+  const ids=missions?.[lab];
+  const count=ids?.filter(id=>records[lab]?.includes(id)).length;
+  const href="/playground/"+route;
+  if(primary) return <>
+    <Link href={route ? href : "/playground/url-shortener?mission=wire"}>
+      {route ? "Resume "+labNames[lab] : "Start your first lab"} <ArrowRight size={17}/>
+    </Link>
+    {route && ids && <Link href={"/practice#"+lab}>{count} of {ids.length} missions complete</Link>}
+    {!route && <Link href="/practice">Browse labs <ArrowRight size={16}/></Link>}
+    <small>{unavailable?"Browser storage unavailable. Progress may not be saved.":"Progress is saved only in this browser. Clearing site data erases it."}</small>
+  </>;
+  return route?<div className={s.live}><Link href={href}>
+    Continue learning · {labNames[lab]} <ArrowRight size={15}/>
   </Link></div>:null;
 }

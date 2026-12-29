@@ -11,7 +11,7 @@ import s from "./learning.module.css";
 import {DiagnosisPanel,TrialPanel,type ExerciseControls} from "./DiagnosisPanel";
 import {identified} from "./diagnosis";
 
-function Help({mission}:{mission:Mission}){
+export function Help({mission}:{mission:Mission}){
   const [count,reveal]=useState(0);
   const [reading,read]=useState(false);
   const concept=concepts[mission.concept];
@@ -25,7 +25,8 @@ function Help({mission}:{mission:Mission}){
   </>;
 }
 
-export function LearningBar({challengeMode,pause,firstJourney,earned,unavailable,course,guided,toggle,index,choose,progress,advice,requests,showRequests,locked,controls,compact,expandGuide}:{
+export function LearningBar({externalMode,challengeMode,pause,firstJourney,earned,unavailable,course,guided,toggle,index,choose,progress,advice,requests,showRequests,locked,controls,compact,expandGuide}:{
+  externalMode?:boolean;
   pause?:()=>void;
   firstJourney?:boolean;
   expandGuide?:()=>void;
@@ -51,14 +52,14 @@ export function LearningBar({challengeMode,pause,firstJourney,earned,unavailable
   const sequential=compact && index+1<missions.length?index+1:remaining;
   return <section className={s.bar} data-compact={compact} aria-label="Learning mode">
     <div className={s.line}>
-      <div className={s.mode}>
+      {!externalMode && <div className={s.mode}>
         <button aria-pressed={guided} onClick={()=>toggle(true)}>Guided Build</button>
         <button aria-pressed={!guided&&!challengeMode?.active} onClick={()=>toggle(false)}>Sandbox</button>
         {challengeMode&&<button aria-pressed={challengeMode.active} onClick={challengeMode.enter}>Challenge</button>}
-      </div>
-      {guided?<><select disabled={locked} aria-label="Mission" value={index} onChange={e=>choose(+e.target.value)}>
+      </div>}
+      {guided?<>{!externalMode && <select disabled={locked} aria-label="Mission" value={index} onChange={e=>choose(+e.target.value)}>
         {missions.map((m,i)=><option key={m.id} value={i}>{completed.has(m.id)?"✓ ":""}{i+1}. {m.title}</option>)}
-      </select>
+      </select>}
       {!compact && <div className={s.track} aria-label="Mission progress">{missions.map((m,i)=>
         <button disabled={locked} key={m.id} title={m.title} aria-label={"Mission "+(i+1)+" · "+m.title} aria-current={i===index?"step":undefined} data-done={completed.has(m.id)} onClick={()=>choose(i)}>
           {completed.has(m.id)?<Check size={14}/>:i+1}
@@ -79,7 +80,7 @@ export function LearningBar({challengeMode,pause,firstJourney,earned,unavailable
       </div>
       {wiring && done && <Primer step="0C" label="Next · Read the gauges" onContinue={()=>choose(1)}/>}
       {opening && !done && <button className={s.next} onClick={showRequests}>Open Requests →</button>}
-      {opening && done && <Link className={s.win} href="/">✓ First link complete · Roadmap →</Link>}
+      {opening && done && <Link className={s.win} href="/roadmap">✓ First link complete · Roadmap →</Link>}
       {done && !first && !(compact && reviewing && diagnosis) && <button disabled={locked && sequential>=0} className={reviewing && compact?undefined:s.next} onClick={()=>sequential<0?toggle(false):choose(sequential)}>
         {sequential<0?"Explore Sandbox":compact?(sequential===index+1?"Next · ":"Resume · ")+missions[sequential].title:"Next mission"}<ArrowRight size={14}/></button>}
       <Help key={mission.id+":"+!!repairing} mission={repairing && rule?{...mission,hints:rule.recoveryHints}:mission}/>

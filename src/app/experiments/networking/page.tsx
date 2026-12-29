@@ -64,7 +64,7 @@ export default function Networking(){
   }
   const state=hop?.failed?"failed":done?"done":"active";
   return <div className={s.page}>
-    <Link href="/#concept-1">← Roadmap</Link> <small> / Foundations · 01</small>
+    <Link href="/roadmap#concept-1">← Roadmap</Link> <small> / Foundations · 01</small>
     <h1>What happens when you open a link?</h1>
     <p>Think of a phone call. Look up a number, connect, check who answered, then ask a question and get a reply.</p>
     <section ref={board} className={s.work} data-state={state} data-playing={playing}>

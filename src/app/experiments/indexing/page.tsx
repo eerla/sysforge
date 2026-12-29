@@ -105,7 +105,7 @@ function Experiment({size,resize,reset}:{size:Size;resize:(size:Size)=>void;rese
     return <>{step.label} Remove the index to compare a scan, or insert a link to see what the index costs.</>;
   }
   return <div className={s.page}>
-    <Link href="/#concept-8">← Roadmap</Link> <small> / Data &amp; storage · 08</small>
+    <Link href="/roadmap#concept-8">← Roadmap</Link> <small> / Data &amp; storage · 08</small>
     <h1>Database indexing</h1>
     <p>There’s no cached copy of <b>sf.test/summer</b>. How does the database find <b>example.com/beach</b> among thousands of links?</p>
     <section ref={board} className={s.board}>

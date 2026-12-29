@@ -69,7 +69,7 @@ export default function Bottlenecks(){
     </article>;
   }
   return <div className={s.page}>
-    <Link href="/#concept-3">← Roadmap</Link> <small> / Foundations · 03</small>
+    <Link href="/roadmap#concept-3">← Roadmap</Link> <small> / Foundations · 03</small>
     <h1>Bottlenecks &amp; capacity</h1>
     <p>Yesterday, 800 people opened <b>sf.test/summer</b> every second. Today the link goes viral. Can you serve <b>2,000/s</b> without a line?</p>
     <section className={s.board}>

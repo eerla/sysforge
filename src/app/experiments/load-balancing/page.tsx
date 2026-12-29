@@ -54,7 +54,7 @@ export default function LoadBalancing(){
     slow?"Slow responses hold connections open. Try least connections and watch "+slow.id+"’s share.":
     method==="weighted"?"Compare the share of requests with each server’s capacity. Try changing a weight.":method==="least"?"Try slowing one server. Does the balancer need you to change its weight?":"Try reducing the size of one server. Will equal turns still work?";
   return <div className={s.page}>
-    <Link href="/#concept-5">← Roadmap</Link> <small> / Concept experiment</small>
+    <Link href="/roadmap#concept-5">← Roadmap</Link> <small> / Concept experiment</small>
     <h1>Load balancing</h1>
     <p>Why is one server falling behind when the others have room? <strong>Change how requests are shared.</strong></p>
     <section className={s.board}>

@@ -41,7 +41,7 @@ export function Curriculum(){
   }
   return <div className={s.page}>
     <div className={s.top}>
-      <div><h1>Your lab path</h1><p>Build your first short link, then explore what happens as traffic grows. <Link href="/">Concept roadmap →</Link></p></div>
+      <div><h1>Your lab path</h1><p>Build your first short link, then explore what happens as traffic grows. <Link href="/roadmap">Concept roadmap →</Link></p></div>
       <button className={s.jump} onClick={()=>pick(recommended)}>{next?.id==="0A"?"Start Level 0":next?"Continue learning":"Review"} ↓</button>
       <Link href="/practice">Practice labs <ArrowRight size={15}/></Link>
     </div>

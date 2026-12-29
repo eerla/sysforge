@@ -1,14 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import {useEffect, useRef, useState} from "react";
-import {ArrowRight, Pause, Play, RotateCcw, Volume2, VolumeX} from "lucide-react";
+import {Pause, Play, RotateCcw, Volume2, VolumeX} from "lucide-react";
 import s from "./walkthrough.module.css";
 
 export function Walkthrough() {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(false);
   const [time, setTime] = useState(0);
   const [failed, setFailed] = useState(false);
 
@@ -21,7 +20,8 @@ export function Walkthrough() {
     });
     observer.observe(player);
     motion.addEventListener("change", pause);
-    if (!motion.matches && !location.hash) void player.play().catch(() => {});
+    // Only mounted when a visitor explicitly requests the narrated tour.
+    void player.play().catch(() => {});
     return () => {
       observer.disconnect();
       motion.removeEventListener("change", pause);
@@ -36,17 +36,7 @@ export function Walkthrough() {
   }
 
   const ended = time >= 30;
-  return <section className={s.hero} aria-labelledby="intro">
-    <div>
-      <div className={s.label}>30-second walkthrough</div>
-      <h1 id="intro">Learn system design by breaking systems.</h1>
-      <p>Traffic spikes. Requests pile up. Watch what happens when you upgrade the wrong component, then try fixing it yourself.</p>
-      <div className={s.actions}>
-        <Link className={s.try} href="/experiments/bottlenecks">Try it yourself <ArrowRight size={17}/></Link>
-        <a href="#roadmap">Explore roadmap</a>
-      </div>
-    </div>
-    <div className={s.player}>
+  return <div className={s.player}>
       <video ref={video} width="1152" height="750" muted={muted} playsInline
         aria-label="Bottlenecks and capacity, narrated with on-screen captions"
         poster="/walkthrough.webp" preload="none" src="/walkthrough.mp4"
@@ -70,6 +60,5 @@ export function Walkthrough() {
           {muted ? <VolumeX size={18}/> : <Volume2 size={18}/>}
         </button>
       </div>}
-    </div>
-  </section>;
+    </div>;
 }

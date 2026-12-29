@@ -7,7 +7,6 @@ import {concepts,type Topic} from "./layerA";
 import {ApplyConcept} from "./PracticeLinks";
 import {legacyLabDestination} from "./legacyNavigation";
 import {ContinueLab} from "./ContinueLab";
-import {Walkthrough} from "./Walkthrough";
 import {Primer} from "./Primer";
 import {useHistory} from "./history";
 import s from "./conceptMap.module.css";
@@ -49,9 +48,8 @@ export function ConceptMap(){
       requestAnimationFrame(()=>document.getElementById("concepts")?.scrollIntoView({block:"start"}));
   }
   return <div className={s.page}>
-    <Walkthrough/>
     <div className={s.eyebrow} id="roadmap">10 live experiments · 10 planned</div>
-    <h2 className={s.roadmap}>System design roadmap</h2>
+    <h1 className={s.roadmap}>System design roadmap</h1>
     <p>Start with a single request. Change one thing at a time and see how the system responds.</p>
     <ContinueLab/>
     <div className={s.grid}>

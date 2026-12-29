@@ -1,5 +1,6 @@
 "use client";
 
+import {WorkspaceSkeleton} from "./WorkspaceSkeleton";
 import {WorkspaceDock,type Tool} from "./WorkspaceDock";
 import ws from "./workspace.module.css";
 import {Planning} from "../learning/Planning";
@@ -10,13 +11,16 @@ import {standard,validMix,withLoad,type Mix,type Adapter} from "@/simulation/wor
 import {useHistory} from "../learning/history";
 import {lastLabKey,scenarioKey,draftKey,resolveVisit,workspaceUrl,type ResumePoint} from "../learning/resume";
 import Link from "next/link";
-import {LearningBar} from "../learning/LearningBar";
-import {initial,type Course,type Attempt} from "../learning/course";
+import {WorkspaceMode,Repair,type Mode} from "../learning/WorkspaceMode";
+import {DiagnosisPanel} from "../learning/DiagnosisPanel";
+import {ReviewConcepts} from "../learning/PracticeLinks";
+import {LearningBar,Help} from "../learning/LearningBar";
+import {initial,type Course,type Task,type GuideAction,type Attempt} from "../learning/course";
 import {diagnoseComponent,measure,identified,respondToTrial,diagnose,type Diagnosis} from "../learning/diagnosis";
 import { useEffect, useEffectEvent, useRef, useState, type ComponentType } from "react";
 import {
   ReactFlow, ReactFlowProvider, Background, Controls, Handle, MarkerType,
-  Position, useReactFlow, NodeChangeset, type Node, type NodeProps,
+  Position, useReactFlow, useUpdateNodeInternals, NodeChangeset, type Node, type NodeProps,
 } from "@xyflow/react";
 import { Activity, Database, Server, Layers, Network, Play, Pause, RotateCcw, Plus, Trash2, ListOrdered, Cog, Info, BookOpen, X, Archive, Timer, Gauge } from "lucide-react";
 import { ConnectionConflict, createSimulation, type Hop, type Trace } from "@/simulation/engine";
@@ -30,7 +34,7 @@ import { ExperimentNotes, type Experiment } from "./ExperimentNotes";
 
 type Engine = ReturnType<typeof createSimulation>;
 type Stats = ReturnType<Engine["snapshot"]>;
-type Box = Node<{fixedLoad?:boolean;failed?:boolean; copy?:string; active?:boolean; metric?:string; candidate?:boolean; spec:Instance; stats?:Stats["metrics"][string]}, "box">;
+type Box = Node<{vertical?:boolean;fixedLoad?:boolean;failed?:boolean; copy?:string; active?:boolean; metric?:string; candidate?:boolean; spec:Instance; stats?:Stats["metrics"][string]}, "box">;
 type Wire = [string,string];
 type Design = { boxes: Box[]; wires: Wire[] };
 // Layouts, including those saved by older versions, never restore sample data.
@@ -79,12 +83,14 @@ const keyOf = (pair:Wire)=>JSON.stringify(pair);
 function box(spec:Instance,x:number,y:number):Box {
   return {id:spec.id,type:"box",position:{x,y},data:{spec}};
 }
-function Card({data,selected}:NodeProps<Box>) {
+function Card({id,data,selected}:NodeProps<Box>) {
+  const updateHandles=useUpdateNodeInternals();
+  useEffect(()=>{updateHandles(id)},[id,data.vertical,updateHandles]);
   const {spec,stats:m}=data;
   const kind=spec.type, type=components[kind], Icon=icons[kind];
   const cap=m?.capacity ?? spec.config?.capacity ?? type.defaults.capacity;
   return <div className={s.card} data-candidate={data.candidate} data-failed={data.failed} data-active={data.active} data-selected={selected} data-down={m && !m.online}>
-    {kind!=="traffic" && <Handle position={Position.Left} type="target"/>}
+    {kind!=="traffic" && <Handle position={data.vertical?Position.Top:Position.Left} type="target"/>}
     <div><Icon color={colors[kind]} size={17}/><b>{spec.id}</b></div>
     <small>{m?.group?.role??type.label}{data.fixedLoad?"":" · "+fmt(cap)+"/s"}</small>
     {m?.group&&<small>{fmt(m.group.records)} links{m.group.pending?" · "+fmt(m.group.pending)+" to copy":""}</small>}
@@ -92,7 +98,7 @@ function Card({data,selected}:NodeProps<Box>) {
     <small style={{color:m?.backlog?"#ffbc85":undefined}}>{data.metric??(m&&!m.online?"Offline":m?.broker?fmt(m.broker.queued)+" ready · "+fmt(m.broker.waiting)+" retrying":m?.backlog?fmt(m.backlog)+" queued":m?.received?fmt(m.finished)+" processed":"Idle")}</small>
     {data.copy!==undefined && <small className={s.copy} title={data.copy}>{data.copy}</small>}
     {m?.quota && !data.metric && <small>{fmt(m.quota.allowed)} allowed · {fmt(m.quota.denied)} limited</small>}
-    {type.outputs.length>0 && <Handle position={Position.Right} type="source"/>}
+    {type.outputs.length>0 && <Handle position={data.vertical?Position.Bottom:Position.Right} type="source"/>}
   </div>;
 }
 const nodeTypes={box:Card};
@@ -153,6 +159,8 @@ function StorageInspector({engine,id,hop,online,cache,valueLabel}:{
   </section>;
 }
 export type RequestPanelProps = {
+  lesson?:{task:Task;act:()=>void};
+  firstRequest?:{next:()=>void};
   awaitingDiagnosis?:boolean;
   guided?:boolean;
   stats:Stats;
@@ -185,6 +193,8 @@ export function Playground(props:Props) {
 function Editor(props:Props) {
   const {resilience,siblings,progression,course}=props;
   const studio=props.architectureFirst;
+  const [beforeArrange,rememberPositions]=useState<Map<string,Box["position"]>>();
+  const [paletteOpen,setPaletteOpen]=useState(true);
   const [showTools,toggleTools]=useState(false);
   const [drawer,setDrawer]=useState<Tool>();
   const [guided,setGuided]=useState(!!course);
@@ -199,7 +209,10 @@ function Editor(props:Props) {
       if(course?.missions[i].exercise) run(false);
       update(old=>({...old,diagnosis:undefined}));
     }
-    if(studio && i!==lesson)setDrawer(undefined);
+    if(studio && i!==lesson){
+      setDrawer(undefined);
+      if(course?.nextTask){run(false);highlight(undefined);revise(r=>r+1);say("");toggleTools(false)}
+    }
     choose(i);
     reveal(false);
   }
@@ -241,6 +254,7 @@ function Editor(props:Props) {
   const [moving,animate]=useState<string[]>([]);
   const [running,run]=useState(false);
   const [profile,setProfile]=useState(0);
+  const [fromDemo,setFromDemo]=useState(false);
   const [firstJourney,setFirstJourney]=useState(false);
   const [ready,setReady]=useState(false);
   const [manual,setManual]=useState("");
@@ -303,6 +317,29 @@ function Editor(props:Props) {
     const x=Math.min(...xs), y=Math.min(...ys);
     void flow.fitBounds({x:x-15,y:y-5,width:Math.max(...xs)-x+204,height:Math.max(...ys)-y+(studio?142:110)},{padding:0.1});
   }
+  function arrange(){
+    // Only move cards. Do not restart the engine, interrupt a replay or touch the wires.
+    const idleCache=(b:Box)=>b.data.spec.type==="cache" && !wires.some(([,to])=>to===b.id);
+    const rows=[
+      boxes.filter(b=>b.data.spec.type==="traffic" || idleCache(b)),
+      boxes.filter(b=>b.data.spec.type==="balancer"),
+      boxes.filter(b=>b.data.spec.type==="app"),
+      boxes.filter(b=>b.data.spec.type==="database" || (b.data.spec.type==="cache" && !idleCache(b)))
+    ];
+    let row=0;
+    const positions=new Map<string,Box["position"]>();
+    for(const group of rows){
+      for(let i=0;i<group.length;i+=2){
+        const pair=group.slice(i,i+2);
+        pair.forEach((b,j)=>positions.set(b.id,{x:pair.length===1?120:224*j+8,y:20+row*176}));
+        row++;
+      }
+    }
+    const moved=boxes.map(b=>({...b,position:(beforeArrange??positions).get(b.id)??b.position}));
+    rememberPositions(beforeArrange?undefined:new Map(boxes.map(b=>[b.id,b.position])));
+    setDesign({...design,boxes:moved});
+    fit(moved);
+  }
   const narrow=()=>window.matchMedia("(max-width:700px)").matches;
 
   useEffect(()=>{
@@ -330,6 +367,7 @@ function Editor(props:Props) {
         const snapshot=fresh.snapshot();
         show(snapshot); if(!challenge.id.endsWith("-challenge"))observe(d,snapshot,undefined,true,stage,false,retry); run(false); pick(""); fit(d.boxes);
       } else {const next=engine.edit(graph(d));show(next);observe(d,next)}
+      if(replace || d.boxes.length!==boxes.length)rememberPositions(undefined);
       highlight(undefined); setDesign(d); say(""); animate([]); revise(r=>r+1);
       if(studio) setUndo(undefined);
       if(!d.boxes.some(b=>b.data.spec.type==="traffic")) run(false);
@@ -348,9 +386,11 @@ function Editor(props:Props) {
     const column={scheduler:3,object:3,traffic:0,balancer:1,app:2,cache:3,database:3,queue:3,worker:4,limiter:3}[kind];
     let y=kind==="database"?205:65;
     let x=column*218+28;
+    if(task && kind==="cache"){y=24}
+    if(task && kind==="app" && boxes.some(b=>b.data.spec.type==="app"))y=265;
     if(narrow()){
-      x=boxes.length%2?145:32;
-      y=boxes.length*132+32;
+      x=build?88:boxes.length%2?145:32;
+      y=boxes.length*(build?166:132)+32;
     }
     while(boxes.some(b=>Math.abs(b.position.x-x)<185 && Math.abs(b.position.y-y)<108)) y+=130;
     const b=box({id,type:kind},point?point.x-87:x,point?point.y-45:y);
@@ -365,8 +405,8 @@ function Editor(props:Props) {
     change({...design,wires:[...wires,...additions]});
     pick(from);
   }
-  function scaleDatabase(mode:"replica"|"shard"|"single"){
-    const [id,existing]=pairIds(chosen);
+  function scaleDatabase(mode:"replica"|"shard"|"single",target=chosen){
+    const [id,existing]=pairIds(target);
     const root=boxes.find(b=>b.id===id)!;
     let peer=existing;
     const next={boxes:[...boxes],wires:[...wires]};
@@ -385,7 +425,7 @@ function Editor(props:Props) {
     }
     const pair=mode==="single"?undefined:{mode,peer};
     next.boxes=next.boxes.map(b=>b.id!==id?b:{...b,data:{spec:{...b.data.spec,pair}}});
-    if(change(next)){pick(id);fit(next.boxes);say(mode==="single"?"All records are back on "+id+".":mode==="replica"?
+    if(change(next)){pick(id);fit(next.boxes);say(task?"":mode==="single"?"All records are back on "+id+".":mode==="replica"?
       "Snapshot copied. Open a link twice without a cache to see reads take turns.":"Records divided by short code. Open summer and bay to see different routes.")}
   }
   function advanceDatabase(ms:number){
@@ -442,6 +482,22 @@ function Editor(props:Props) {
   const serviceErrors=stats.failures-(stats.checks?stats.reasons["rate-limited"]??0:0);
   const failures=Object.entries(stats.reasons).filter(([key])=>!stats.checks || key!=="rate-limited");
   const context={...graph(design),stats,stage:mission};
+  const pathStep=studio && guided && ready && !showTools && !(firstJourney && mission<2) && mission<=2
+    ? course?.firstBuild?.(context) : undefined;
+  const modes=!!course?.nextTask;
+  const build=!running && pathStep && (mission<2 || !("ready" in pathStep)) ? pathStep : undefined;
+  const guidedLoad=!!(exercise && pathStep && "ready" in pathStep && profile===0);
+  const creating=build && "ready" in build && mission===1;
+  const source=context.nodes.find(n=>n.type==="traffic");
+  const suggested=studio && guided && ready && mission>=3 && active
+    ? course?.nextTask?.({...context,running,mission:active.id,progress,copies:engine.copies,keys:source?engine.trafficKeys(source.id):[]}) : undefined;
+  const task=showTools?undefined:suggested;
+  const focused=!!(build || task || guidedLoad);
+  const openTool=focused ? (creating || task ? "requests" : undefined) : drawer;
+  const action=task?.action;
+  const standalone=modes && !guided;
+  const showInspector=!focused && (!standalone || !!current);
+  const showPalette=!focused && (!standalone || paletteOpen);
   const coach=studio && guided?course?.coach:undefined;
   const insight=current && coach?.(context,current,progress);
   const inspector=useRef<HTMLElement>(null);
@@ -454,12 +510,21 @@ function Editor(props:Props) {
     }
     update(old=>trial && active?respondToTrial(old,active.id,trial,d):{...old,diagnosis:d});
   }
+  // Keep the ports on the short side of a stacked first build, including after switching modes.
+  const vertical=!!course?.firstBuild && boxes.length>1 && boxes.length<=3 && boxes.every((b,i)=>
+    b.data.spec.type===["traffic","app","database"][i] &&
+    (!i || (Math.abs(b.position.x-boxes[i-1].position.x)<160 && b.position.y-boxes[i-1].position.y>115)));
+  const stacked=modes && boxes.length>3 && wires.length>0 && wires.every(([from,to])=>{
+    const start=boxes.find(b=>b.id===from),end=boxes.find(b=>b.id===to);
+    return start && end && end.position.y-start.position.y>115;
+  });
   const frame=boxes.map(b=>{
     const copy=hop?.storage?.find(r=>r.id===b.id);
     const m=attempt?.stats.metrics[b.id];
     const peak=extra?.peakBacklog[b.id]??m?.peakQueue??0;
     const label=b.data.spec.type==="traffic"?(attempt&&!attempt.done?fmt(extra?.rate??latest?.arrivals??0)+" requests/s":"Fixed test"):m?.quota?fmt(m.quota.allowed)+" allowed · "+fmt(m.quota.denied)+" limited":attempt?.done&&peak?"Peak queue "+fmt(peak):m?.backlog?fmt(m.backlog)+" queued":m?fmt(m.finished)+" processed":"Ready";
-    return {...b,selected:b.id===chosen,data:{...b.data,fixedLoad:challengeMode&&b.data.spec.type==="traffic",candidate:diagnosing,metric:challengeMode?label:coach?.(context,b.data.spec,progress).metric,active:hop?.node===b.id,failed:challengeMode?!!(m&&(m.backlog||m.rejected)):!!hop?.failure && hop.node===b.id,stats:challengeMode?m:stats.metrics[b.id],
+    const connecting=action && "connect" in action ? action : build && "connect" in build ? build : undefined;
+    return {...b,selected:connecting ? connecting.connect.includes(b.id) : b.id===chosen,data:{...b.data,vertical:vertical||stacked,fixedLoad:challengeMode&&b.data.spec.type==="traffic",candidate:diagnosing,metric:challengeMode?label:coach?.(context,b.data.spec,progress).metric,active:hop?.node===b.id,failed:challengeMode?!!(m&&(m.backlog||m.rejected)):!!hop?.failure && hop.node===b.id,stats:challengeMode?m:stats.metrics[b.id],
       copy:copy ? copy.value??"Empty" : undefined}};
   });
   const selectedType=current && components[current.type];
@@ -542,6 +607,7 @@ function Editor(props:Props) {
     if(!course || opened.current) return;
     opened.current=true;
     const params=new URLSearchParams(window.location.search);
+    setFromDemo(course.id==="url-shortener" && params.get("from")==="demo");
     setFirstJourney(course.id==="url-shortener" && params.get("journey")==="first");
     if(studio){
       if(progression){
@@ -592,7 +658,7 @@ function Editor(props:Props) {
           if(saved) restored=change(saved,true,0,c,visit.index);
         }catch{ /* Use Starter for an invalid checkpoint. */ }
         if(!restored) change(starter(workspace),true,0,c,visit.index);
-        say((restored?"Restored your wiring. ":"Loaded Starter. ")+"Live records start empty.");
+        say(restored?"Restored your wiring. Create a new link to test it.":"Loaded Starter with a sample link.");
       }
       setReady(true);
       return;
@@ -628,8 +694,9 @@ function Editor(props:Props) {
       frame=requestAnimationFrame(()=>fitWorkspace());
     });
     observer.observe(element);
+    frame=requestAnimationFrame(()=>fitWorkspace());
     return ()=>{observer.disconnect();cancelAnimationFrame(frame)};
-  },[studio]);
+  },[studio,ready]);
   const title=props.challenge.name.replace(/^Design a /,"");
   const path=[c.nodes[0]];
   for(const n of path){
@@ -655,13 +722,44 @@ function Editor(props:Props) {
         {c.costs&&<Budget nodes={graph(design).nodes} limit={budget} setLimit={setBudget}
           offline={boxes.filter(b=>stats.metrics[b.id]?.online===false).map(b=>b.id)}/>}
   </>;
+  function applyTraffic(rate:number){
+    return change({...design,boxes:boxes.map(b=>{
+      const spec=b.data.spec;
+      return spec.type==="traffic"?{...b,data:{spec:{...spec,config:{...spec.config,capacity:rate}}}}:b;
+    })});
+  }
+  function switchMode(mode:Mode){
+    if(challengeMode)test.stop();
+    run(false);highlight(undefined);revise(r=>r+1);say("");toggleTools(false);pick("");setPaletteOpen(true);
+    setDrawer(mode==="challenge"?"viral":undefined);
+    setChallengeMode(mode==="challenge");
+    setGuided(mode==="guided");
+    if(exercise)update(old=>({...old,diagnosis:old.diagnosis?.recovered?old.diagnosis:undefined}));
+  }
+  function act(a:GuideAction){
+    say("");
+    if("add" in a)add(a.add);
+    if("connect" in a)connect(...a.connect);
+    if("disconnect" in a)change({...design,wires:wires.filter(([x,y])=>x!==a.disconnect[0]||y!==a.disconnect[1])});
+    if("online" in a){
+      engine.setOnline(a.online,a.value);show(engine.snapshot());highlight(undefined);revise(n=>n+1);
+    }
+    if("pause" in a)run(false);
+    if("tools" in a)toggleTools(true);
+    if("scale" in a)scaleDatabase(a.mode,a.scale);
+    if("wait" in a)advanceDatabase(a.wait);
+    if("next" in a){
+      if(course && mission+1<course.missions.length)selectMission(mission+1);
+      else switchMode("challenge");
+    }
+  }
+  function startLoad(){
+    if(exercise && applyTraffic(exercise.demand))run(true);
+  }
   const planning=(
     <Planning budget={budget} drawer={studio?(drawer==="compare"||drawer==="estimate"?drawer:"closed"):undefined} key={c.id+":"+profile+JSON.stringify(mix)} challenge={c} profile={profile} running={running}
       layout={{...graph(design),offline:boxes.filter(b=>stats.metrics[b.id]?.online===false).map(b=>b.id)}}
-      apply={rate=>change({...design,boxes:boxes.map(b=>{
-        const spec=b.data.spec;
-        return spec.type==="traffic"?{...b,data:{spec:{...spec,config:{...spec.config,capacity:rate}}}}:b;
-      })})}/>
+      apply={applyTraffic}/>
   );
   const help=<>
     {guided && !progression && <small>Sandbox includes every component, experiment notes and resilience tests. Switching modes keeps your links. Starter, Blank, Load and Reset run start a new run and clear live records. Earned missions stay saved.</small>}
@@ -672,7 +770,7 @@ function Editor(props:Props) {
   const panels=<>
     {!(challengeMode&&progression)&&<><div hidden={studio?drawer!=="notes":guided}><ExperimentNotes id={c.id} experiments={experiments} siblings={siblings}
       scenarioIndex={schedule?profile:progression && experiments.length===1?0:undefined} scenarioNumber={progression?step+1:undefined}/></div>
-    <div hidden={studio?drawer!=="requests":guided&&!requests}>{Panel && <Panel guided={guided} awaitingDiagnosis={blocked} key={session} sources={boxes.filter(b=>b.data.spec.type==="traffic").map(b=>b.id)}
+    <div hidden={studio?openTool!=="requests":guided&&!requests}>{Panel && <Panel lesson={task?{task:{...task,label:"next" in task.action ? course?.missions[mission+1]?"Next · "+course.missions[mission+1].title:"Try the challenge":task.label},act:()=>act(task.action)}:undefined} firstRequest={creating?{next:()=>{highlight(undefined);selectMission(2)}}:undefined} guided={guided} awaitingDiagnosis={blocked} key={session} sources={boxes.filter(b=>b.data.spec.type==="traffic").map(b=>b.id)}
       stats={stats}
       trafficKeys={engine.trafficKeys} profile={profile} copies={engine.copies} elapse={ms=>{
         run(false); highlight(undefined); const next=engine.advance(ms,false); show(next); observe(design,next); revise(r=>r+1);
@@ -698,12 +796,15 @@ function Editor(props:Props) {
     {studio && help}
     </div>
   </>;
-  return <div className={studio?s.page+" "+ws.studio:s.page} data-studio={studio}>
+  if(modes && !ready)return <WorkspaceSkeleton title={title}/>;
+  return <div className={studio?s.page+" "+ws.studio:s.page} data-studio={studio} data-building={focused} data-mode={modes?guided?"guided":challengeMode?"challenge":"sandbox":undefined}>
     {guide && <ComponentGuide {...guide} available={c.available} close={()=>setGuide(undefined)}/>}
     <div className={s.header}>
       <div><h1><Link href={course?"/practice#"+course.id:"/practice#previews"} className="text-xs text-indigo-300">← Labs</Link>{" "}{title}</h1></div>
       <div className={s.tools}>
-        {studio && guided && <button aria-expanded={showTools} onClick={()=>toggleTools(!showTools)}>{showTools?"Hide tools":"More tools"}</button>}
+        {modes && course && <WorkspaceMode mode={guided?"guided":challengeMode?"challenge":"sandbox"}
+          switchTo={switchMode} course={course} completed={new Set([...earned,...progress.done])} mission={mission} choose={selectMission}/>}
+        {studio && guided && <button aria-expanded={showTools} onClick={()=>{if(modes)setDrawer(creating||task?"requests":undefined);toggleTools(!showTools)}}>{showTools?"Hide tools":"More tools"}</button>}
         {(!studio || !guided || showTools) && <>
         {!challengeMode && c.workloads && !c.schedule && <select className={s.profile} aria-label="Load workload" value={profile} onChange={e=>{
           const i=Number(e.target.value);
@@ -727,8 +828,10 @@ function Editor(props:Props) {
             return true;
           }}/>}
         </>}
+        {!focused && <>
         <button title="Replace the current run with the sample architecture" onClick={()=>replaceLayout(guidedStarter(workspace,mission))}>Starter</button>
         <button onClick={()=>replaceLayout({boxes:[],wires:[]})}>Blank</button>
+        </>}
         {studio && ready && <small className={ws.saveState} title="Applied changes resume automatically on this browser. Save keeps a separate layout. Live records reset on reload.">
           {draftError?"Draft unavailable":dirty?(manual?"Draft · differs from save":"Draft autosaved"):manual?"Layout saved":"Local draft"}
         </small>}
@@ -740,21 +843,62 @@ function Editor(props:Props) {
         {!studio && controls}
       </div>
     </div>
-    {course && <LearningBar challengeMode={brief?{active:challengeMode,title:brief.title+" · "+brief.seconds+" s",enter:()=>{
+    {build && <section className={s.firstBuild} aria-label="Guided Build">
+      <div aria-live="polite">
+        <small>Guided Build · {mission+1} of {course?.missions.length} · {course?.missions[mission].title}</small>
+        <h2>{creating?"Create a short link, then follow it":fromDemo && !boxes.length && mission===0?"You fixed the slowdown. Now build the system.":build.title}</h2>
+        <p>{creating?"Watch each request travel through your system. Open the short link to check where it leads.":build.detail}</p>
+      </div>
+      {"add" in build ? <button draggable
+        onDragStart={e=>e.dataTransfer.setData("application/sysforge",build.add)}
+        onClick={()=>add(build.add)}><Plus size={17}/>Add {components[build.add].label.toLowerCase()}</button>
+        : "connect" in build ? <div>
+          <button onClick={()=>connect(...build.connect)}>Connect {build.connect.join(" → ")}</button>
+          <small>Or drag from green to blue.</small>
+        </div> : !creating && <button onClick={()=>{say("");selectMission(1)}}>Next · Create and open →</button>}
+    </section>}
+    {modes && !guided && <section className={s.modeIntro} aria-label={challengeMode?"Challenge goals":"Sandbox tools"}>
+      <button aria-expanded={paletteOpen} onClick={()=>setPaletteOpen(!paletteOpen)}>{paletteOpen?"Hide components":"Add components"}</button>
+      {challengeMode ? <><strong>{brief?.title}</strong><span>{brief?.seconds}s test · {brief?.goal} · Budget {limit}</span></>
+        : <><strong>Sandbox</strong><span>Build freely. Send one request or run continuous traffic.</span></>}
+      {course && <ReviewConcepts id={course.id} pause={()=>run(false)}/>}
+    </section>}
+    {focused && active && <div className={s.guideTools}>
+      <strong>{new Set([...earned,...progress.done]).size}/{course?.missions.length} complete</strong>
+      {boxes.length>3 && <button className={s.arrange} onClick={arrange}>{beforeArrange?"Undo arrange":"Arrange"}</button>}
+      <Help key={mission} mission={active}/>
+      {course && <ReviewConcepts id={course.id} mission={active.id} pause={()=>run(false)}/>}
+    </div>}
+    {guidedLoad && exercise && <section className={s.loadGuide} aria-label="Find the limit">
+      <h2>Find the limit · Ticket sales open</h2>
+      <DiagnosisPanel rule={exercise} state={diagnosis} controls={{context,running,respond,direct:true,startLoad}}/>
+      {diagnosis?.recovered ? <button onClick={()=>selectMission(mission+1)}>Next · Reuse a read →</button>
+        : diagnosis?.incident && diagnosis.answer===diagnosis.incident.id && <Repair
+           id={diagnosis.incident.id} capacity={stats.metrics[diagnosis.incident.id].capacity} running={running}
+           pause={()=>run(false)} apply={capacity=>{
+             if(change({...design,boxes:boxes.map(b=>b.id===diagnosis.incident?.id?
+               {...b,data:{spec:{...b.data.spec,config:{...b.data.spec.config,capacity}}}}:b)}))run(true);
+           }}/>}
+    </section>}
+    {course && !focused && (!modes||guided) && <LearningBar externalMode={modes} challengeMode={brief?{active:challengeMode,title:brief.title+" · "+brief.seconds+" s",enter:()=>{
       if(progression&&!challengeMode){setReturnStep(step);switchStep(brief.stage,false,true)}
       run(false);highlight(undefined);say("");setGuided(false);setChallengeMode(true);setDrawer("viral");
-    }}:undefined} pause={()=>run(false)} firstJourney={firstJourney} compact={studio} expandGuide={studio && drawer && !diagnosing?()=>setDrawer(undefined):undefined}
+    }}:undefined} pause={()=>run(false)} firstJourney={firstJourney} compact={studio} expandGuide={!modes && studio && drawer && !diagnosing?()=>setDrawer(undefined):undefined}
       earned={earned} unavailable={unavailable} course={course} guided={guided} toggle={value=>{
       if(challengeMode){test.stop();if(progression)switchStep(returnStep,value);setChallengeMode(false);setDrawer(undefined);say("")}
       if(value!==guided && (course.missions[mission].exercise || course.missions[mission].trial)){
         run(false);
         update(old=>({...old,diagnosis:old.diagnosis?.recovered?old.diagnosis:undefined}));
       }
+      if(value && course.firstBuild && mission<=2)setDrawer(undefined);
       if(value && (drawer==="tests" || drawer==="notes" || drawer==="viral"))setDrawer(undefined);
       setGuided(value);
     }} index={mission}
-      controls={{context,running,respond,direct:studio}}
-      choose={selectMission} locked={!!progression&&running} progress={progress} advice={course.advise({...graph(design),stats,stage:mission})}
+      controls={{context,running,respond,direct:studio,
+        startLoad:guidedLoad && exercise ? ()=>{
+          if(applyTraffic(exercise.demand)) run(true);
+        }:undefined}}
+      choose={selectMission} locked={!!progression&&running} progress={progress} advice={suggested && !("next" in suggested.action) ? suggested.title+". "+suggested.why : course.advise(context)}
       requests={studio?drawer==="requests":requests} showRequests={()=>studio?setDrawer("requests"):reveal(!requests)}/>}
     {!studio && planning}
     {progression && guided && <small>{running?"Pause to change missions. ":""}Switching missions resets simulated data. {progression.note} Reset run clears live data. Earned missions stay saved.</small>}
@@ -768,8 +912,8 @@ function Editor(props:Props) {
       <small>{running?"Pause to switch scenarios. ":""}Switching resets the run. {progression.note}</small>
     </section>}
     {!studio && panels}
-    <div className={s.work}>
-      <aside className={s.palette}><h2>Components</h2>
+    <div className={s.work} data-editor={standalone} data-palette={showPalette} data-inspector={showInspector}>
+      {showPalette && <aside className={s.palette}><h2>Components</h2>
         {kinds.map(kind=>{
           const Icon=icons[kind];
           return <div className={s.paletteItem} key={kind}>
@@ -781,7 +925,7 @@ function Editor(props:Props) {
           </div>;
         })}
         <small>Drag or tap to add. Use ⓘ for a guide. Wire green to blue, or use Connect to in the inspector.</small>
-      </aside>
+      </aside>}
       <div ref={canvas} className={s.canvas} onDragOver={e=>e.preventDefault()} onDrop={e=>{
         e.preventDefault();
         add(e.dataTransfer.getData("application/sysforge") as Kind,flow.screenToFlowPosition({x:e.clientX,y:e.clientY}));
@@ -801,11 +945,17 @@ function Editor(props:Props) {
           onEdgeClick={(_,edge)=>pick(edge.source)}>
           <Background gap={19} color="#334464"/><Controls showInteractive={false}/>
         </ReactFlow>
-        {!boxes.length && <div className={s.empty}><Network size={37}/><h3>Build your first request path</h3>
+        {focused && !boxes.length && <div className={s.empty}>
+          <Network size={37}/><h3>Your first request path</h3>
+          <p>Visitors → App server → Database</p>
+          <small>Tap the add button above or drag it here.</small>
+        </div>}
+        {!focused && !boxes.length && <div className={s.empty}><Network size={37}/><h3>Build your first request path</h3>
           <p>{guided?"Add components, then connect green outputs to blue inputs.":path.map(n=>components[n.type].label).join(" → ")}</p>
           <small>Start with the traffic generator or load Starter.</small></div>}
       </div>
-      <aside ref={inspector} className={s.inspector}><h2>Inspector</h2>
+      {showInspector && <aside ref={inspector} className={s.inspector}>
+        <div className={s.row}><h2>Inspector</h2>{standalone && <button aria-label="Close inspector" onClick={()=>pick("")}><X size={14}/></button>}</div>
         {!!boxes.length && <select aria-label="Inspect component" value={chosen} onChange={e=>pick(e.target.value)}>
           <option value="">Choose component</option>
           {boxes.map(b=><option key={b.id}>{b.id}</option>)}
@@ -901,13 +1051,13 @@ function Editor(props:Props) {
           <p>{schedule?"Check the scenario goal above and compare the result after each change.":
             <>{c.goals.successFraction*100}% successful · p95 ≤ {c.goals.p95Ms} ms over {c.goals.durationMs/1000}s</>}</p></>}
         </>}
-      </aside>
+      </aside>}
     </div>
-    <div className={s.note} data-error={studio && !message && !!hop?.failure} role="status">{message || (challengeMode?(test.blocked??(test.changed&&test.result?"Design changed · retest to refresh the canvas.":test.busy?"Testing · "+(view.elapsedMs/1000)+" / "+brief?.seconds+" s":attempt?.done?attempt.met?"Passed · All goals met.":!attempt.budget.within?"Check the budget in Test details.":attempt.node?"Try again · Select "+attempt.node+" to inspect the result.":"Try again · Open Test details.":"Test your design, then select a component to see its results.")):undefined) || (studio && replayStatus) ||
+    <div hidden={focused && !message} className={s.note} data-error={studio && !message && !!hop?.failure} role="status">{message || (challengeMode?(test.blocked??(test.changed&&test.result?"Design changed · retest to refresh the canvas.":test.busy?"Testing · "+(view.elapsedMs/1000)+" / "+brief?.seconds+" s":attempt?.done?attempt.met?"Passed · All goals met.":!attempt.budget.within?"Check the budget in Test details.":attempt.node?"Try again · Select "+attempt.node+" to inspect the result.":"Try again · Open Test details.":"Test your design, then select a component to see its results.")):undefined) || (studio && replayStatus) ||
       (studio && drawer && blocked?"Show mission to continue your diagnosis.":undefined) ||
       (failures.length?failures.map(([k,v])=>course?.failure?fmt(v)+" failed · "+course.failure(k):k+" × "+fmt(v)).join(" · "):
       !hasSource?"Add a traffic generator to enable Run.":running?"Live · Changes affect new work. Existing queues keep draining.":"Ready · Select a node to configure it. Click a wire to inspect its connections.")}</div>
-    {studio?<WorkspaceDock panelLabel={course?.panelLabel} active={drawer} choose={setDrawer} controls={controls} running={challengeMode?!!test.busy:running}
+    {studio?<WorkspaceDock panelLabel={course?.panelLabel} active={openTool} choose={setDrawer} controls={controls} running={challengeMode?!!test.busy:running}
       available={challengeMode?["viral"]:[...(Panel?["requests" as const]:[]),"metrics","compare","estimate",...(!guided?["notes" as const]:[]),...(!guided && resilience?["tests" as const]:[])]}
       throughput={fmt(challengeMode?latest?.completed??0:stats.throughput)} waiting={fmt(challengeMode?extra?.waiting??latest?.pending??0:Object.values(stats.metrics).reduce((sum,m)=>sum+m.backlog,0))} errors={fmt(challengeMode?attempt?.failed??0:serviceErrors)} testSummary={challengeMode&&lab!=="url-shortener"?drawer==="viral"?"":extra?.summary??"Fixed workload":undefined} limited={stats.checks?fmt(stats.reasons["rate-limited"]??0):undefined}>
       {panels}{!(challengeMode&&progression)&&planning}

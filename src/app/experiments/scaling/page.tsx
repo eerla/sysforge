@@ -145,7 +145,7 @@ export default function Scaling(){
       vectorEffect="non-scaling-stroke" className={active?s.flow:s.dead} style={{animationPlayState:running?"running":"paused",animationDuration:(1.5/(1+demand/1000))+"s"}}/>;
   }
   return <div className={s.page}>
-    <Link href="/#concept-4">← Roadmap</Link> <small> / Concept experiment</small>
+    <Link href="/roadmap#concept-4">← Roadmap</Link> <small> / Concept experiment</small>
     <h1>Vertical vs horizontal scaling</h1>
     <p>Keep up with <strong>2,000 requests per second</strong> without making users wait. Try a bigger server, more servers, or both.</p>
     <section className={s.board}>

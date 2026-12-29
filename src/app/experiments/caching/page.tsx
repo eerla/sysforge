@@ -139,7 +139,7 @@ function Experiment({reset}:{reset:()=>void}){
   const actor=opened||!trace?"Visitor":"Link owner";
   const description=busy?current.label:finished?status:message;
   return <div className={s.page}>
-    <Link href="/#concept-6">← Roadmap</Link> <small> / Traffic management · 06</small>
+    <Link href="/roadmap#concept-6">← Roadmap</Link> <small> / Traffic management · 06</small>
     <h1>Caching</h1>
     <p>The short link <b>sf.test/summer</b> starts out pointing to <b>example.com/beach</b>. Can a temporary copy save a trip to the database?</p>
     <section className={s.board}>

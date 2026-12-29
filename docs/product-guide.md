@@ -14,17 +14,38 @@ Choose **View missions** on a card. Opening another card closes the previous lis
 - **Practice independently** offers Sandbox and the beginner lab's Challenge.
 - **Optional resources** groups primers, related concepts and design briefs where available. The two URL Shortener primers have their own checkmarks.
 
+## Homepage demo
+
+Increase traffic from 800 to 1,200 clicks per second. After five simulated seconds, compare the queue and reply rate. Upgrade the database or the app and see which change clears the backlog. Reset to try the other order.
+
+The optional 30-second narrated tour leaves the demo intact. The demo is separate from saved progress. Choose **Build your own URL shortener** to start the first Guided Build mission.
+
 ## First working system
 
-1. Open [Labs](http://localhost:3000/practice) and choose **Start · Wire a service** in URL Shortener. In a returning session, choose the mission under **View missions**. In Guided Build, open **More tools** for Save, Load and available workload controls. Save an existing design before replacing it.
-2. On the blank canvas add Traffic generator, Application server and Database. Drag each green output to the next blue input, or select the source and use **Connect to**.
-3. In **Create and open**, use **Requests** to create a link for `https://example.com/summer`. Look for 201, inspect the database record, then open the code and follow the 302 redirect.
-4. In **Find the limit**, predict the bottleneck, set the generator to 1,200/s, Apply and Run. Compare incoming work and capacity. When the run pauses, select the growing queue. Change one capacity, run again and verify that the queue drains.
-5. Try **Sandbox** for free edits or **Challenge** for a fixed test. A passing architecture is only one possible solution. Explain what you gained and what it cost.
+1. Choose **Start your first lab** on [Home](http://localhost:3000/), or open **Wire a service** under URL Shortener in [Labs](http://localhost:3000/practice). Returning learners can resume a draft. Layouts persist in this browser, but simulated records reset on reload.
+2. Add the traffic generator and application server. Use **Connect** or drag the green output to the blue input. Add the database and connect the app to it. The prompts follow the components and wires on the canvas.
+3. Select **Next · Create and open**. Keep the concert address or enter your own. Choose **Create link** and watch the database save the mapping (201). Choose **Open link** to follow the redirect (302). Replay either request before moving on.
+4. In **Find the limit**, predict which component will struggle. Choose **Run at 1,200 requests/s** on the basic path. When traffic pauses, select the growing queue, change one capacity and run again to verify recovery.
+5. Use **Workspace mode** in the header to switch between Guided Build, Sandbox and Challenge. Switching modes keeps the layout and pauses the run. **More tools** in Guided Build opens the full controls, including the storage inspector, Starter, Save and Load. Save before replacing a design.
+
+### URL Shortener missions 4–9
+
+The guided action below the canvas follows the current wiring and live records. You can drag a suggested component or use its add button, then wire it manually or use **Connect**. On narrow screens, use **Arrange** to group four or more nodes into rows. **Undo arrange** restores their positions without changing live records or connections. On a fresh visit the guide may ask you to rebuild a missing connection or create a record before continuing.
+
+| Mission | What to try | What proves it worked |
+| --- | --- | --- |
+| Reuse a read | Add a cache and connect it to the app. Keep the database connected. Open one code twice. | The first read fills the cache. The next hits it. Compare the two simulated times. |
+| Change venue | Update the destination and invalidate the cached copy. Open the same code. | A database lookup returns the new destination. |
+| Share traffic | Route visitors through a load balancer and connect two apps to the same database. | Different apps serve the same link. |
+| Lose a server | Take one of those apps offline and open the link again. | The other app responds successfully. |
+| Share database reads | Bring the app back online, bypass the cache and add a read replica. | Two database copies answer the same lookup with the same value. |
+| Divide the links | Split the database into shards and open codes with different owners. | Separate shards answer the two lookups. |
+
+**Sandbox** exposes traffic and editing controls. Hide the component palette for more room, and select a node to open its inspector. **Challenge** shows the fixed workload, targets and budget. **Test my design** uses a separate test run. Return to Guided Build to continue the saved mission.
 
 ## Learn
 
-Use [Roadmap](http://localhost:3000/) to explore individual mechanisms. Each live page focuses on one decision. **Apply in a lab** opens relevant practice where available. **Review concepts** inside a lab pauses the live run and opens the related experiment without leaving the workspace.
+Use [Roadmap](http://localhost:3000/roadmap) to explore individual mechanisms. Each live page focuses on one decision. **Apply in a lab** opens relevant practice where available. **Review concepts** inside a lab pauses the live run and opens the related experiment without leaving the workspace.
 
 | Experiment | Try this | Look for |
 | --- | --- | --- |
