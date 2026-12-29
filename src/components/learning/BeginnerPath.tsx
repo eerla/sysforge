@@ -7,7 +7,7 @@ import {concepts} from "./concepts";
 import {LabConcepts} from "./PracticeLinks";
 import {briefs,labFor} from "@/simulation/engineering";
 import {draftKey} from "./resume";
-import {path,pathStatus} from "./path";
+import {path,pathStatus,total} from "./path";
 import {intermediatePath,intermediatePathStatus} from "./intermediate";
 import {useHistory} from "./history";
 import {Primer} from "./Primer";
@@ -46,15 +46,21 @@ function draftTitle(raw:string,id:string){
     return draft.guided?mission.title:"Sandbox";
   }catch{return null}
 }
-function ResumeDraft({id,name}:{id:string;name:string}){
-  const title=draftTitle(useSyncExternalStore(subscribeDraft,()=>readDraft(id),()=>""),id);
-  const lab=labFor(id);
-  const suffix=title==="Challenge"&&lab?"?mode=sandbox&challenge="+briefs[lab].slug:"";
-  return title?<Link className={s.resume} aria-label={"Resume "+name+" draft · "+title} href={"/playground/"+id+suffix}>
-    Resume draft · {title} <ArrowRight size={14}/>
-  </Link>:null;
+function LabAction({id,href,title,count,complete}:{id:string;href:string;title:string;count:number;complete:boolean}){
+  const draft=draftTitle(useSyncExternalStore(subscribeDraft,()=>readDraft(id),()=>""),id);
+  const action=complete?"Review":count || draft===title?"Continue":"Start";
+  return <Link className={s.primary} href={href}>{action} · {title} <ArrowRight size={15}/></Link>;
 }
 
+function SavedWorkspace({id,name,next}:{id:string;name:string;next:string}){
+  const title=draftTitle(useSyncExternalStore(subscribeDraft,()=>readDraft(id),()=>""),id);
+  if(!title || title===next)return null;
+  const lab=labFor(id);
+  const suffix=title==="Challenge"&&lab?"?mode=sandbox&challenge="+briefs[lab].slug:"";
+  return <Link className={s.resume} aria-label={"Open "+name+" saved workspace · "+title} href={"/playground/"+id+suffix}>
+    Saved workspace · {title} <ArrowRight size={14}/>
+  </Link>;
+}
 
 export function LabMap(){
   const {records,unavailable}=useHistory();
@@ -92,8 +98,7 @@ export function LabMap(){
             </div>
           </div>
           <div className={s.actions}>
-            <Link className={s.primary} href={href}>{complete?"Review":count?"Continue":"Start"} · {next.title} <ArrowRight size={15}/></Link>
-            <ResumeDraft id={id} name={name}/>
+            <LabAction id={id} href={href} title={next.title} count={count} complete={complete}/>
             <button type="button" aria-expanded={open} aria-controls={id+"-missions"} onClick={event=>{
               const card=event.currentTarget.closest("section");
               setExpanded(open?undefined:id);
@@ -102,6 +107,7 @@ export function LabMap(){
           </div>
         </div>
         <div id={id+"-missions"} className={s.panel} hidden={!open}>
+          <SavedWorkspace id={id} name={name} next={next.title}/>
           <h3>Guided missions</h3>
           <ol className={s.list}>
             {course.missions.map((mission,index)=>{
@@ -137,6 +143,9 @@ export function LabMap(){
   }
   return <div className={s.page}>
     <h1>Practice labs</h1>
+    <div className={s.summary} role="status">
+      {beginner.length} labs · {total} missions · <strong>{beginner.reduce((sum,lab)=>sum+lab.count,0)} completed</strong>
+    </div>
     <p>Start with URL Shortener. Select View missions to build with guidance, experiment freely in Sandbox or test a design against a Challenge.</p>
     {unavailable && <p>Progress cannot be saved in this browser.</p>}
     {beginner.map(row)}

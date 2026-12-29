@@ -22,11 +22,11 @@ const check:Check=(i,{stats},facts,event)=>{
 };
 
 export const learning=scenarios("pastebin","Paste editor",[
-  {id:"Save",title:"Storage budgets",concept:"lessonSave",
+  {id:"Save",startInPanel:true,title:"Storage budgets",concept:"lessonSave",
     goal:"Save a paste and open its ID. Then try a 50 MiB file against the database budget.",
     hints:["Where is the full text stored?","Inspect index after creating a small paste.","Choose Starter, create a small note and open it. Try 50 MiB afterwards."],
     lesson:"The small paste opened, but the large write exceeded the store’s budget."},
-  {id:"Split",title:"Metadata and objects",concept:"lessonSplit",
+  {id:"Split",startInPanel:true,title:"Metadata and objects",concept:"lessonSplit",
     trial:{
       target:"object",locate:"Which component should hold the large body referenced by the index?",
       disconnect:["api","files"],
@@ -55,7 +55,7 @@ export const learning=scenarios("pastebin","Paste editor",[
     goal:"Save and open a 50 MiB dump using a small database record.",
     hints:["Which store should hold the bytes?","Compare the storage meters with the size of the dump.","The index holds a reference to the body. The app needs a connection to files."],
     lesson:"A small pointer in the database led to the full object."},
-  {id:"Expire",title:"Shared deadlines",concept:"lessonExpire",
+  {id:"Expire",startInPanel:true,title:"Shared deadlines",concept:"lessonExpire",
     goal:"Warm the cache, get a hit, then verify that opening the expired ID returns 404.",
     hints:["Do repeated reads extend the deadline?","Watch the remaining lifetime on all three copies.","Create a small 10 s paste, open twice, advance 10 s and open again."],
     lesson:"The warm copy expired with the original."}

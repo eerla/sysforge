@@ -10,18 +10,21 @@ import s from "./home.module.css";
 const paths = [
   {
     title: "Learn concepts", href: "/roadmap", action: "Explore the roadmap",
-    description: "Try one idea at a time. See how a cache saves a database lookup or how a load balancer shares traffic.",
+    description: "Watch one idea in action. Try caching a link, then open it twice.",
+    takeaway: "Explain why the second visit can skip the database.",
     icons: [Network, Cpu, Zap],
   },
   {
-    title: "Build systems", href: "/practice", action: "Browse all 5 labs",
-    description: "Connect servers, caches and databases. Run traffic through your design and see where requests pile up.",
+    title: "Build systems in labs", href: "/practice", action: "Browse all 5 labs",
+    description: "Connect components in Guided Build, then try your own design in Sandbox. Send traffic and watch the queues.",
+    takeaway: "Find the bottleneck and test whether your fix works.",
     icons: [Globe, Server, Database],
   },
   {
     title: "Solve challenges", href: "/playground/url-shortener?mode=sandbox&challenge=" + briefs["url-shortener"].slug,
     action: "Try the viral link challenge",
-    description: "A link goes viral. Can you handle 3,000 requests a second and stay within budget?",
+    description: "Keep a viral link working as traffic jumps from 500 to 3,000 requests per second. Choose your own fix.",
+    takeaway: "Balance speed and reliability against a budget.",
     icons: [Trophy],
   },
 ];
@@ -45,7 +48,7 @@ export default function HomePage() {
     <section aria-labelledby="paths">
       <h2 id="paths">Three ways to practice</h2>
       <div className={s.paths}>
-        {paths.map(({title, href, action, description, icons}) =>
+        {paths.map(({title, href, action, description, takeaway, icons}) =>
           <Link key={title} href={href} className={s.path}>
             <div className={s.diagram} aria-hidden="true">
               {icons.map((Icon,i) => <span key={i}><Icon size={19}/></span>)}
@@ -53,6 +56,7 @@ export default function HomePage() {
             <h3>{title}</h3>
             {title==="Solve challenges" && <small>Best after Guided Build</small>}
             <p>{description}</p>
+            <p className={s.takeaway}>{takeaway}</p>
             <strong>{action} <ArrowRight size={16}/></strong>
           </Link>
         )}

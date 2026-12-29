@@ -11,6 +11,7 @@ export type Mission={
   id:string;title:string;goal:string;concept:ConceptId;
   hints:[string,string,string];lesson:string;
   add?:Kind[];
+  startInPanel?:boolean;
   exercise?:QueueExercise;
   trial?:Trial;
 };

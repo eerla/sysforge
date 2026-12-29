@@ -12,10 +12,10 @@ The old page is a compatibility entry. [Level 1](http://localhost:3000/practice/
 
 | Destination | Entry point and behavior |
 | --- | --- |
-| `/` | Home. Start the guided URL Shortener lab or resume the latest saved draft. Browse labs, try a live traffic spike, watch the optional narrated tour, explore concepts or attempt the viral link challenge. |
+| `/` | Home. Start the guided URL Shortener lab or continue the latest lab in its saved mode. Browse labs, try a live traffic spike, watch the optional narrated tour, explore concepts or attempt the viral link challenge. |
 | `/roadmap` and `/roadmap#concept-1` through `/roadmap#concept-20` | Roadmap. Expand a topic for its question, prerequisites, experiment if live and relevant practice. Open experiment launches a live topic. A returning learner may see Continue learning above the map for a saved beginner draft. |
 | `/experiments/<slug>` | Ten standalone pages. [Experiment guide and exact links](product-guide.md#learn). An experiment can offer Apply in a lab. Review concepts opens an embedded view inside a lab. |
-| `/practice` | Labs. Start opens the first mission. Continue opens the first unfinished mission. Resume draft reopens the saved workspace, which can be a different mission or mode. Review appears when the course is complete. |
+| `/practice` | Labs. Start opens the first mission. Continue opens the first unfinished mission. View missions includes a Saved workspace link when the draft differs from the main action. Review appears when the course is complete. |
 | `/practice#<lab-id>` | Anchors for the seven guided cards. Only one mission list opens at a time. View missions reveals a numbered list with concepts, Done and Up next. Practice independently contains Sandbox and any Challenge. Optional resources groups related concepts, primers and design briefs where available. |
 | `/playground/<lab-id>` | Shared workspace. Use the three mode buttons in a beginner lab. A Challenge link under View missions → Practice independently opens its test directly. [Mode links and goals](product-guide.md#challenge). |
 | `/practice/path#level-0` through `#level-5` | Legacy links only. Levels 0–2 open URL Shortener, 3 opens Notifications, 4 opens Intermediate labs and 5 opens design briefs. Without a recognized hash the destination is Labs. |
@@ -45,7 +45,7 @@ The production route manifest contains 63 concrete page paths excluding framewor
 
 ## What to watch during validation
 
-Observe whether new learners find Start, distinguish Continue from Resume, discover the Challenge button and return from a concept review. If someone uses an old bookmark, check where they expected to land. Preserve mission IDs, saved layouts and primer records when addressing reported issues.
+Observe whether new learners find Start, find a saved workspace under View missions, discover the Challenge button and return from a concept review. If someone uses an old bookmark, check where they expected to land. Preserve mission IDs, saved layouts and primer records when addressing reported issues.
 
 ## Verification sources
 

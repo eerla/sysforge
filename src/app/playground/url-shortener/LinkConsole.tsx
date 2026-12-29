@@ -119,19 +119,19 @@ export function LinkConsole({lesson,firstRequest,stats,sources,send,inspect,copi
   const pending=groups.filter(g=>g.pending>0);
   const mismatch=records.some(a=>a.kind==="cache" && a.value!==undefined && !records.some(b=>b.kind==="database"&&stats.metrics[b.id]?.group?.role!=="Read replica"&&a.value===b.value));
   if(lesson){
-    const {task,act}=lesson;
+    const {task,act,display=(id:string)=>id}=lesson;
     const step=steps[index];
     const action=task.action;
     const success=active && result?.ok;
     const hit=steps.find(h=>h.kind==="cache" && h.action==="hit");
     const serving=steps.find(h=>h.kind==="app")?.node;
     const explanation=last?.type==="redirect"?
-      [serving,hit?"Cache hit · skipped the database":read?.node,cacheRead&&!hit?"Cache miss":"",last?.trace.elapsedMs+" ms"].filter(Boolean).join(" · "):
+      [serving && display(serving),hit?"Cache hit · skipped the database":read && display(read.node),cacheRead&&!hit?"Cache miss":"",last?.trace.elapsedMs+" ms"].filter(Boolean).join(" · "):
       last?.type==="create"?"Saved sf.test/"+code:last?.type==="update"?"Saved new address · cache invalidated":"Cached copy cleared";
     return <section className={s.task} aria-label="Guided action">
       {replaying?<div>
         <strong>sf.test/{code} · {last.type==="redirect"?"Follow the lookup":"Follow the change"}</strong>
-        <p role="status">{index+1}/{steps.length} · {step.node} · {step.status??captions[step.action]??step.action}</p>
+        <p role="status">{index+1}/{steps.length} · {display(step.node)} · {step.status??captions[step.action]??step.action}</p>
       </div>:<div aria-live="polite">
         {success && <small>{explanation}</small>}
         {active && result && !result.ok && <span role="alert">{steps.at(-1)?.explanation || "Request failed. Check your design in More tools."}</span>}
@@ -157,6 +157,8 @@ export function LinkConsole({lesson,firstRequest,stats,sources,send,inspect,copi
   if(firstRequest){
     const step=steps[index];
     const saved=result?.ok && created.includes(code) && last?.code===code && live.some(r=>r.kind==="database"&&r.value!==undefined);
+    const summerAvailable=!inspect("summer").length;
+    const triedMissing=active && last.type==="redirect" && code==="summer" && result?.ok===false && result.reason==="unknown-link";
     const opened=saved && last?.type==="redirect";
     return <section className={s.first} aria-label="Try your link">
       {replaying ? <>
@@ -169,12 +171,14 @@ export function LinkConsole({lesson,firstRequest,stats,sources,send,inspect,copi
           : <button className={s.main} onClick={()=>submit("redirect")}>Open link · sf.test/{code}</button>}
         {active && <button onClick={()=>move(0,true)}>Replay</button>}
       </> : <>
-        <form onSubmit={e=>{e.preventDefault();submit("create")}}>
+        <form onSubmit={e=>{e.preventDefault();if(summerAvailable && destination)submit("create","summer",destination);else submit("create")}}>
           <label>Destination URL<input value={destination} onChange={e=>setDestination(e.target.value)}/></label>
           <button className={s.main} disabled={!origin}>Create link</button>
         </form>
+        {summerAvailable && !triedMissing && <button disabled={!origin} onClick={()=>submit("redirect","summer")}>Try /summer before saving</button>}
+        {triedMissing && <span role="status">404 · The app reached the database, but /summer has no destination yet. Create the link, then try again.</span>}
         {error && <span role="alert">{error}</span>}
-        {active && result && !result.ok && <span role="alert">{steps.at(-1)?.explanation || "Request failed. Check the connections in More tools."}</span>}
+        {active && result && !result.ok && !triedMissing && <span role="alert">{steps.at(-1)?.explanation || "Request failed. Check the connections in More tools."}</span>}
       </>}
     </section>;
   }

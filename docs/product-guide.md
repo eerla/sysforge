@@ -6,7 +6,7 @@ SysForge is a browser-based simulator. Use it to answer a question about a desig
 
 ## Choosing a lab
 
-[Practice labs](http://localhost:3000/practice) shows the goal, completed count and progress bar for each system. **Start** begins the course. **Continue** opens the first unfinished mission, even if you tried a later one. **Review** appears once all missions are complete. **Resume draft** reopens your saved workspace, which can be a different mission or mode.
+[Practice labs](http://localhost:3000/practice) shows the total number of beginner labs, missions and completed missions. Each lab has a separate progress bar and mission count. Guided Build names new components by role and numbers duplicates within each role, such as App and App 2. Scenario-specific names stay in place. **Start** begins the course. **Continue** opens the first unfinished mission, even if you tried a later one. **Review** appears once all missions are complete. If the last saved workspace differs from the main action, open **View missions** and select **Saved workspace** to return to it.
 
 Choose **View missions** on a card. Opening another card closes the previous list.
 
@@ -63,6 +63,8 @@ Use [Roadmap](http://localhost:3000/roadmap) to explore individual mechanisms. E
 The remaining ten roadmap entries describe future standalone experiments. A mechanism can already appear inside a lab. For example Notifications has workers even though the standalone queues experiment is planned.
 
 ## Build
+
+All five beginner labs use the same **Workspace mode** and **Mission** selectors. URL Shortener starts with a blank design and guides you through wiring. In the other four labs, choose **Load starter** on an empty canvas or open **More tools** to build by hand. Select a component to inspect it. Use the bottom bar to run traffic or open the lab’s request panel. Switching scenarios clears live data. Expand the reset note to see which layouts carry over.
 
 **Guided Build** shows a mission, its goal, short concept explanations and hints. Selected missions ask for a prediction before Run becomes available. Observe the first result, diagnose on the canvas or use the alternative answer, repair the design, then meet the recovery condition. Opening a mission or guessing correctly does not prove recovery.
 
@@ -136,8 +138,8 @@ On [Labs](http://localhost:3000/practice), select **View missions → Practice i
 
 | Item | What survives |
 | --- | --- |
-| Earned missions | Browser-local progress. Continue opens the first unfinished mission. A lab may show a different Resume destination |
-| Draft | Applied wiring, positions and settings. Resume a draft from Labs. URL Shortener shares its canvas across modes. The other four beginner challenges have separate layouts. Scenario changes may reset live data |
+| Earned missions | Browser-local progress. Continue opens the first unfinished mission. View missions also lists a saved workspace when it differs from the main action |
+| Draft | Applied wiring, positions and settings. Open a saved workspace from Labs under View missions. URL Shortener shares its canvas across modes. The other four beginner challenges have separate layouts. Scenario changes may reset live data |
 | Manual Save | A separate layout copy for that workspace. Load starts fresh. It does not recreate live traffic or stored messages |
 | Comparison baseline | Stored for its workload. A test report is separate from a saved layout |
 | Runtime state | Expect live links, paste bodies, queues, replay position and challenge results to reset on reload. Do not use the playground as durable storage |

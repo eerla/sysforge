@@ -4,13 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Network, Layers } from "lucide-react";
 
-import { useHistory } from "./learning/history";
-
-export function Navbar({missions}: {missions:Record<string,string[]>}) {
-  const {records} = useHistory();
-  const entries = Object.entries(missions);
-  const total = entries.reduce((sum,[,ids])=>sum+ids.length,0);
-  const completed = entries.reduce((sum,[lab,ids])=>sum+ids.filter(id=>records[lab]?.includes(id)).length,0);
+export function Navbar() {
   const pathname = usePathname();
 
   const navItems = [
@@ -49,11 +43,6 @@ export function Navbar({missions}: {missions:Record<string,string[]>}) {
               >
                 <Icon className="hidden sm:block h-3.5 w-3.5" />
                 {item.label}
-                {item.href==="/practice" && completed>0 && (
-                  <span className="text-[11px] tabular-nums text-[#80ecd1]" title="Beginner missions completed">
-                    {completed}/{total}<span className="sr-only"> beginner missions completed</span>
-                  </span>
-                )}
               </Link>
             );
           })}

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {missionIds} from "@/components/learning/path";
 import "./globals.css";
 import "@xyflow/react/dist/style.css";
 import { Navbar } from "@/components/Navbar";
@@ -27,7 +26,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)]">
-        <Navbar missions={missionIds} />
+        <Navbar />
         <main className="flex-1">{children}</main>
         <footer className="border-t border-[var(--border)] mt-12">
           <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">

@@ -5,8 +5,8 @@ import s from "./mode.module.css";
 
 export type Mode = "guided" | "sandbox" | "challenge";
 
-export function WorkspaceMode({mode,switchTo,course,mission,choose,completed}:{
-  mode:Mode;switchTo:(mode:Mode)=>void;course:Course;mission:number;choose:(i:number)=>void;completed:Set<string>
+export function WorkspaceMode({mode,switchTo,course,mission,choose,completed,locked}:{
+  locked?:boolean;mode:Mode;switchTo:(mode:Mode)=>void;course:Course;mission:number;choose:(i:number)=>void;completed:Set<string>
 }){
   const Icon=mode==="guided"?Compass:mode==="sandbox"?Boxes:Trophy;
   return <div className={s.mode} data-mode={mode}>
@@ -16,7 +16,7 @@ export function WorkspaceMode({mode,switchTo,course,mission,choose,completed}:{
       <option value="sandbox">Sandbox</option>
       <option value="challenge">Challenge</option>
     </select>
-    {mode==="guided"&&<select aria-label="Mission" value={mission} onChange={e=>choose(Number(e.target.value))}>
+    {mode==="guided"&&<select disabled={locked} aria-label="Mission" value={mission} onChange={e=>choose(Number(e.target.value))}>
       {course.missions.map((m,i)=><option key={m.id} value={i}>{completed.has(m.id)?"✓ ":""}{i+1}. {m.title}</option>)}
     </select>}
   </div>;

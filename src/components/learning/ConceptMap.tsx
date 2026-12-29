@@ -22,7 +22,7 @@ function Launch({topic,next}:{topic:Topic;next:()=>void}){
   return <small>Planned after beginner testing</small>;
 }
 
-export function ConceptMap(){
+export function ConceptMap({missions}:{missions:Record<string,string[]>}){
   const [id,select]=useState(1);
   const index=concepts.findIndex(level=>level.topics.some(t=>t.id===id));
   const level=concepts[index];
@@ -51,7 +51,7 @@ export function ConceptMap(){
     <div className={s.eyebrow} id="roadmap">10 live experiments · 10 planned</div>
     <h1 className={s.roadmap}>System design roadmap</h1>
     <p>Start with a single request. Change one thing at a time and see how the system responds.</p>
-    <ContinueLab/>
+    <ContinueLab missions={missions}/>
     <div className={s.grid}>
       <nav aria-label="Concept levels" className={s.levels}>
         {concepts.map((l,i)=>{

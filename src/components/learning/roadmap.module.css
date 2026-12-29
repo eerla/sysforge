@@ -1,6 +1,8 @@
 .page{max-width:970px;margin:auto;padding:34px 22px 52px;color:#edf2ff;font-size:14px;line-height:1.5}
 .page h1{font-size:clamp(28px,4vw,36px);font-weight:720;letter-spacing:-.04em}
 .page p{color:#aabbd3}
+.summary{margin:6px 0 10px;font-size:14px;color:#c2cfe3;font-variant-numeric:tabular-nums}
+.summary strong{color:var(--mint)}
 .page>p{margin:4px 0 24px}
 .page :is(a,summary,button){cursor:pointer}
 .page :is(a,summary,button):focus-visible{outline:2px solid #91eed8;outline-offset:3px}
@@ -22,6 +24,7 @@
 .actions button,.resume,.resources>a,.resources details,.resources>button,.extra>a,.extra>details>a,.page summary{color:#b5cbed;font-size:13px}
 .actions button[aria-expanded=true] svg{transform:rotate(180deg)}
 .actions button:hover,.resume:hover,.resources a:hover,.resources>button:hover,.page summary:hover,.extra>a:hover{color:#8aefda;text-decoration:underline}
+.panel .resume{margin-top:16px;width:fit-content}
 .panel{border-top:1px solid #2a374a;padding:0 22px 22px}
 .card h3{font-weight:650;font-size:14px;margin:20px 0 10px}
 .list{padding:0;list-style:none;background:#0c131f;border:1px solid #28374b;border-radius:11px}

@@ -29,7 +29,7 @@ body:has(.studio) > footer{display:none}
 }
 .studio .tabs button[aria-expanded=true]{color:#80f5d5;border-color:#307868;background:#143735}
 .studio .toolbar button.close{border-color:#36435c}
-.drawer{height:clamp(174px,31dvh,390px);overflow:auto;overscroll-behavior:contain;
+.drawer{height:clamp(168px,27dvh,360px);overflow:auto;overscroll-behavior:contain;
   padding:0 12px 12px;border-top:1px solid var(--line);scrollbar-color:#486280 #101928}
 .drawer[aria-label="Test details"]{height:auto;max-height:clamp(168px,28dvh,340px)}
 .summary span:only-child{white-space:normal}
