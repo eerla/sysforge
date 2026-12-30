@@ -17,11 +17,11 @@ export function nextTask(c:GuideState):Task {
   if(c.running)return task("Pause background traffic","Follow one request without other clicks changing the result.","Pause traffic",{pause:true});
   if(done.includes(mission))return complete({
     hit:"Cache miss: "+f.firstMissMs+" ms. Cache hit: "+f.firstHitMs+" ms. The hit skipped the database.",
-    fresh:"The app removed the old copy and read the new address from storage.",
+    fresh:"Fans now see the new venue. The app removed the old copy and read the new address from storage.",
     share:"Two servers handled the same link. Both could reach the same data.",
-    survive:"The load balancer sent the click to the remaining server.",
-    replica:"Two different database copies returned the same destination.",
-    shard:"Different short codes reached different owners. Each shard holds part of the data."
+    survive:"The load balancer routed the fan to the remaining server. The ticket link still worked.",
+    replica:"Both database copies sent fans to the same ticket page.",
+    shard:"The tour links now live on different shards. Ready to test the ticket rush?"
   }[mission]??"Your request reached its destination.");
   const source=find("traffic");
   if(!source)return task("Simulate visitors","Start with the fans who will open your short link.","Add traffic generator",{add:"traffic"});
@@ -31,7 +31,7 @@ export function nextTask(c:GuideState):Task {
   const direct=links(source,"app")[0];
   const lb=links(source,"balancer")[0]??find("balancer");
   if(share){
-    if(!lb)return task("Give incoming clicks a router","A load balancer can send each click to a different server.","Add load balancer",{add:"balancer"});
+    if(!lb)return task("More fans are joining the sale","A load balancer can spread ticket requests across servers. Add one, then watch which server gets each click.","Add load balancer",{add:"balancer"});
     if(direct)return task("Make room for the balancer","Remove only the direct wire. The app and its data stay on the canvas.","Disconnect "+source.id+" → "+direct.id,{disconnect:[source.id,direct.id]});
   }
   if(!direct&&lb&&!links(source,"balancer").length)return connect(source,lb,"All new clicks should go through the balancer.");
@@ -61,13 +61,13 @@ export function nextTask(c:GuideState):Task {
   if(dbLesson){
     for(const a of apps){
       const cache=links(a,"cache")[0];
-      if(cache)return task("Let the reads reach storage","A cache hit would hide which database answered. Keep the database wire.","Disconnect "+a.id+" → "+cache.id,{disconnect:[a.id,cache.id]});
+      if(cache)return task("Which database answers a fan’s click?","A cache hit would hide which database answered. Keep the database wire.","Disconnect "+a.id+" → "+cache.id,{disconnect:[a.id,cache.id]});
     }
     if(stats.pending)return task("Finish outstanding work","Let requests already in flight finish before changing storage.","Drain requests",{wait:5000});
     if(db.pair?.mode!==mission){
       const replica=mission==="replica";
-      const goal=replica?"Can either database answer for the same code?":"Can two codes have different owners?";
-      const reason=db.pair?(replica?"Shards split the records. Each code still has just one owner.":"Replicas hold the same records. Each database still needs space for every link."):"Choose a layout and inspect the records on the canvas.";
+      const goal=replica?"Can two databases serve the same concert link?":"Can we split the tour’s links across databases?";
+      const reason=db.pair?(replica?"Shards split the records. Each code still has just one owner.":"The tour adds more shows. Replicas still store every link. How could each database store just part of the tour?"):"Fans keep checking one show. Choose a layout and see where their clicks go.";
       const change=task(goal,reason,replica?"Add read replica":"Split into shards",{scale:db.id,mode:mission});
       if(!db.pair)change.alternative={label:replica?"Split into shards":"Add read replica",action:{scale:db.id,mode:replica?"shard":"replica"}};
       return change;
@@ -77,7 +77,7 @@ export function nextTask(c:GuideState):Task {
   }
   if(mission==="hit"||mission==="fresh"){
     const cache=find("cache");
-    if(!cache)return task("Remember frequently opened links","A cache keeps a temporary copy so the app can skip a database lookup.","Add cache",{add:"cache"});
+    if(!cache)return task("Thousands of fans, one ticket link","Why ask the database for the same ticket page on every click? A cache keeps a temporary copy.","Add cache",{add:"cache"});
     for(const a of apps){
       const target=links(a,"cache")[0];
       if(!target)return connect(a,cache,"The app checks the cache first. Keep its database connection for misses.");
@@ -102,7 +102,7 @@ export function nextTask(c:GuideState):Task {
     const warm=apps.every(a=>links(a,"cache").some(n=>copies.some(r=>r.id===n.id&&r.value!==undefined)));
     if(mission==="fresh" && f.pendingChange===key && warm){
       if(f.staleRead===key)return task("A visitor got the old address","The database changed but the cache still served the old venue. Which copy needs to go?","Clear cached copy",{request:"invalidate",key});
-      return open("What will visitors see?","Only the database changed. Test the link while the old address is still cached.");
+      return open("What will visitors see?","The venue changed. Will the next fan see the new address or the cached one?");
     }
     if(mission==="fresh"&&f.changed===key&&copies.some(r=>r.kind==="database"&&r.value===f.destination))
       return open("Check the new address","The database changed and cached copies were invalidated. Follow the next lookup.");
@@ -118,9 +118,9 @@ export function nextTask(c:GuideState):Task {
   if(share){
     const group=JSON.stringify([entry.id,key,c.copies(key).find(r=>r.kind==="database")?.value]);
     if(mission==="survive"&&f.pair===group&&pair.length===2){
-      if(!testing)return {...task("Which server can you lose?","Choose one to take offline. Predict who will handle the next click.","Take "+pair[0].id+" offline",{online:pair[0].id,value:false}),
+      if(!testing)return {...task("Can fans still get tickets if a server fails?","Choose one to take offline. Predict who will handle the next click.","Take "+pair[0].id+" offline",{online:pair[0].id,value:false}),
         alternative:{label:"Take "+pair[1].id+" offline",action:{online:pair[1].id,value:false}}};
-      return open("Can the link survive?","One app is offline. Watch which server handles this click.");
+      return open("Can the link survive?","One app is offline. Follow the next fan’s click to see if it reaches the ticket page.");
     }
     return open(f.group===group?"Try another click":"Trace a click through the balancer",f.group===group?"The previous click reached "+f.app+". Watch whether the next one takes a different route.":"Open the same link twice to see which app answers each time.");
   }

@@ -14,12 +14,13 @@ const tools=[
 export type Tool=(typeof tools)[number]["id"];
 
 type Props={
+  inlineGuide?:boolean;
   panelLabel?:string; active?:Tool; choose:(tool?:Tool)=>void; available:Tool[];
   controls:ReactNode; children:ReactNode; running:boolean;
   failureHistory?:"earlier"|"total";testSummary?:string;limited?:string; throughput:string;waiting:string;errors:string;
 };
 
-export function WorkspaceDock({failureHistory,testSummary,panelLabel,active,choose,available,controls,children,running,throughput,waiting,errors,limited}:Props){
+export function WorkspaceDock({inlineGuide,failureHistory,testSummary,panelLabel,active,choose,available,controls,children,running,throughput,waiting,errors,limited}:Props){
   const id=useId();
   const panel=useRef<HTMLDivElement>(null);
   const trigger=useRef<HTMLButtonElement|null>(null);
@@ -27,7 +28,7 @@ export function WorkspaceDock({failureHistory,testSummary,panelLabel,active,choo
     choose();
     trigger.current?.focus({preventScroll:true});
   }
-  return <section className={s.dock} aria-label="Simulation controls" onKeyDown={e=>{
+  return <section className={s.dock} data-inline={inlineGuide} aria-label={inlineGuide?"Guided request":"Simulation controls"} onKeyDown={e=>{
     if(active && e.key==="Escape" && !(e.target as HTMLElement).closest("dialog")){e.stopPropagation();close()}
   }}>
     <div className={s.toolbar} data-dev={process.env.NODE_ENV==="development"}>

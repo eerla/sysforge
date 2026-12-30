@@ -550,6 +550,7 @@ function Editor(props:Props) {
     title:names.instruction(suggested.title),why:names.instruction(suggested.why),label:names.instruction(suggested.label)
   }:suggested;
   const focused=!!(build || task || guidedLoad);
+  const inlineGuide=lab==="url-shortener" && !!(creating || task);
   const openTool=focused ? (creating || task ? "requests" : undefined) : drawer;
   const action=task?.action;
   const standalone=modes && (!guided || scenarioGuide);
@@ -759,7 +760,7 @@ function Editor(props:Props) {
   },[studio,ready]);
   // A sticky drawer can otherwise cover the lower nodes on short screens.
   useEffect(()=>{
-    if(!studio || !ready || (!openTool && !diagnosing && !repairing))return;
+    if(inlineGuide || !studio || !ready || (!openTool && !diagnosing && !repairing))return;
     const frame=requestAnimationFrame(()=>{
       const area=canvas.current;
       const dock=area?.closest("main")?.querySelector("."+ws.dock);
@@ -769,7 +770,7 @@ function Editor(props:Props) {
       if(overlap>0 && bounds.top>64)window.scrollBy(0,Math.min(overlap+8,bounds.top-64));
     });
     return ()=>cancelAnimationFrame(frame);
-  },[studio,ready,openTool,diagnosing,repairing]);
+  },[studio,ready,openTool,diagnosing,repairing,inlineGuide]);
   const title=props.challenge.name.replace(/^Design a /,"");
   const path=[c.nodes[0]];
   for(const n of path){
@@ -922,6 +923,11 @@ function Editor(props:Props) {
     {studio && help}
     </div>
   </>;
+  const dock=studio?<WorkspaceDock key="workspace" inlineGuide={inlineGuide} failureHistory={lab==="pastebin" && !challengeMode?(pasteSuccess===stats && !running?"earlier":"total"):undefined} panelLabel={course?.panelLabel} active={openTool} choose={setDrawer} controls={controls} running={challengeMode?!!test.busy:running}
+      available={challengeMode?["viral"]:[...(Panel?["requests" as const]:[]),"metrics","compare","estimate",...(!guided?["notes" as const]:[]),...(!guided && resilience?["tests" as const]:[])]}
+      throughput={fmt(challengeMode?latest?.completed??0:stats.throughput)} waiting={fmt(challengeMode?extra?.waiting??latest?.pending??0:Object.values(stats.metrics).reduce((sum,m)=>sum+m.backlog,0))} errors={fmt(challengeMode?attempt?.failed??0:serviceErrors)} testSummary={challengeMode&&lab!=="url-shortener"?drawer==="viral"?"":extra?.summary??"Fixed workload":undefined} limited={stats.checks?fmt(stats.reasons["rate-limited"]??0):undefined}>
+      {panels}{!(challengeMode&&progression)&&planning}
+    </WorkspaceDock>:help;
   if(modes && !ready)return <WorkspaceSkeleton title={title}/>;
   return <div className={studio?s.page+" "+ws.studio:s.page} data-studio={studio} data-building={focused || emptyGuide} data-mode={modes?guided?"guided":challengeMode?"challenge":"sandbox":undefined}>
     {guide && <ComponentGuide {...guide} available={c.available} close={()=>setGuide(undefined)}/>}
@@ -971,8 +977,8 @@ function Editor(props:Props) {
     </div>
     {modes && guided && course?.milestones && <MilestonePath course={course} mission={mission} completed={completed}/>}
     {build && course && <MissionCard course={course} index={mission}
-      title={verifyWire?"Your path is connected. Where is the destination saved?":creating?"Create a short link, then follow it":fromDemo && !boxes.length && mission===0?"You fixed the demo. Now build the concert link before it goes viral.":build.title}
-      detail={verifyWire?wireFeedback || "Select the component on the canvas that remembers the link after the app restarts.":creating?"Which component remembers the destination? Follow the request to check your prediction.":<>
+      title={verifyWire?"Your path is connected. Where is the destination saved?":creating?"Create the concert link, then follow it":fromDemo && !boxes.length && mission===0?"You fixed the demo. Now build the concert link before it goes viral.":build.title}
+      detail={verifyWire?wireFeedback || "Select the component on the canvas that remembers the link after the app restarts.":creating?"Where will the ticket address be saved? Follow a fan’s click to check your prediction.":<>
         {names?.instruction(build.detail)??build.detail}
         {fromDemo && !boxes.length && mission===0 && <> This time the app is faster. What might slow down instead?</>}
       </>}>
@@ -1017,14 +1023,7 @@ function Editor(props:Props) {
         }}/>}
       {course && <ReviewConcepts id={course.id} pause={()=>run(false)}/>}
     </section>}
-    {(focused || scenarioGuide) && active && course && <MissionTools course={course} index={mission}
-      completed={completed.size} unavailable={unavailable} repairing={repairing} pause={()=>run(false)}>
-      {boxes.length>3 && <button className={s.arrange} onClick={arrange}>{beforeArrange?"Undo arrange":"Arrange"}</button>}
-      {scenarioGuide && !passed && earned.includes(active.id) && <small>Replay · Credit saved</small>}
-    </MissionTools>}
-    {scenarioGuide && trial && !!boxes.length && <section className={s.loadGuide} aria-label="Diagnose the system">
-      <TrialPanel rule={trial} state={diagnosis} controls={{context,running,respond,direct:true}}/>
-    </section>}
+    {inlineGuide && dock}
     {guidedLoad && exercise && <section className={s.loadGuide} aria-label="Find the limit">
       <h2>Find the limit · Ticket sales open</h2>
       <DiagnosisPanel rule={exercise} state={diagnosis} controls={{context,running,respond,direct:true,startLoad}}/>
@@ -1038,6 +1037,14 @@ function Editor(props:Props) {
              if(change({...design,boxes:boxes.map(b=>b.id===diagnosis.incident?.id?
                {...b,data:{spec:{...b.data.spec,config:{...b.data.spec.config,capacity}}}}:b)}))run(true);
            }}/>}
+    </section>}
+    {(focused || scenarioGuide) && active && course && <MissionTools course={course} index={mission}
+      completed={completed.size} unavailable={unavailable} repairing={repairing} pause={()=>run(false)}>
+      {boxes.length>3 && <button className={s.arrange} onClick={arrange}>{beforeArrange?"Undo arrange":"Arrange"}</button>}
+      {scenarioGuide && !passed && earned.includes(active.id) && <small>Replay · Credit saved</small>}
+    </MissionTools>}
+    {scenarioGuide && trial && !!boxes.length && <section className={s.loadGuide} aria-label="Diagnose the system">
+      <TrialPanel rule={trial} state={diagnosis} controls={{context,running,respond,direct:true}}/>
     </section>}
     {course && !focused && !scenarioGuide && (!modes||guided) && <LearningBar externalMode={modes} challengeMode={brief?{active:challengeMode,title:brief.title+" · "+brief.seconds+" s",enter:()=>{
       if(progression&&!challengeMode){setReturnStep(step);switchStep(brief.stage,false,true)}
@@ -1244,11 +1251,7 @@ function Editor(props:Props) {
       (lab==="pastebin" && pasteSuccess===stats && !running?"Latest paste request succeeded.":undefined) ||
       (failures.length?(lab==="pastebin"?"Since reset · ":"")+failures.map(([k,v])=>course?.failure?fmt(v)+" failed · "+course.failure(k):k+" × "+fmt(v)).join(" · "):
       !hasSource?"Add a traffic generator to enable Run.":running?"Live · Changes affect new work. Existing queues keep draining.":"Ready · Select a node to configure it. Click a wire to inspect its connections.")}</div>
-    {studio?<WorkspaceDock failureHistory={lab==="pastebin" && !challengeMode?(pasteSuccess===stats && !running?"earlier":"total"):undefined} panelLabel={course?.panelLabel} active={openTool} choose={setDrawer} controls={controls} running={challengeMode?!!test.busy:running}
-      available={challengeMode?["viral"]:[...(Panel?["requests" as const]:[]),"metrics","compare","estimate",...(!guided?["notes" as const]:[]),...(!guided && resilience?["tests" as const]:[])]}
-      throughput={fmt(challengeMode?latest?.completed??0:stats.throughput)} waiting={fmt(challengeMode?extra?.waiting??latest?.pending??0:Object.values(stats.metrics).reduce((sum,m)=>sum+m.backlog,0))} errors={fmt(challengeMode?attempt?.failed??0:serviceErrors)} testSummary={challengeMode&&lab!=="url-shortener"?drawer==="viral"?"":extra?.summary??"Fixed workload":undefined} limited={stats.checks?fmt(stats.reasons["rate-limited"]??0):undefined}>
-      {panels}{!(challengeMode&&progression)&&planning}
-    </WorkspaceDock>:help}
+    {!inlineGuide && dock}
   </div>;
 }
 

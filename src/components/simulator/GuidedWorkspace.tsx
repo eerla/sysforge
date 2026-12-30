@@ -11,7 +11,7 @@ export function MissionCard({course,index,title,detail,children}:Position & {
 }){
   return <section className={s.firstBuild} aria-label="Guided Build">
     <div aria-live="polite">
-      <small>Guided Build · {index+1} of {course.missions.length} · {course.missions[index].title}</small>
+      {!course.milestones && <small>Guided Build · {index+1} of {course.missions.length} · {course.missions[index].title}</small>}
       <h2>{title}</h2>
       {detail && <p>{detail}</p>}
     </div>
@@ -25,7 +25,8 @@ export function MissionTools({course,index,completed,unavailable,repairing,pause
   const mission=course.missions[index];
   const rule=mission.trial??mission.exercise;
   return <div className={s.guideTools}>
-    <strong>{completed}/{course.missions.length} complete{unavailable?" · Storage unavailable":""}</strong>
+    {!course.milestones ? <strong>{completed}/{course.missions.length} complete{unavailable?" · Storage unavailable":""}</strong>
+      : unavailable && <strong>Storage unavailable</strong>}
     {children}
     <Help courseId={course.id} key={mission.id+":"+repairing} mission={repairing && rule?{...mission,hints:rule.recoveryHints}:mission}/>
     <ReviewConcepts id={course.id} mission={mission.id} pause={pause}/>

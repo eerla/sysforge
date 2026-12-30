@@ -71,3 +71,11 @@ body:has(.studio) > footer{display:none}
 @media(max-width:700px){.studio[data-building=true] .toolbar[data-dev=true]+.drawer{padding-left:12px;padding-bottom:42px}}
 
 @media(max-width:700px){.studio[data-mode] .saveState{display:none}}
+
+.studio .dock[data-inline=true]{
+  position:static;z-index:auto;box-shadow:none;padding:0;
+  border:1px solid #314360;border-radius:12px;background:#101b2c;margin:4px 0;
+}
+.studio[data-building=true] .dock[data-inline=true] .drawer{
+  border:0;max-height:none;padding:10px 14px;
+}

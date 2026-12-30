@@ -39,7 +39,7 @@ export const course:Course={
     {start:3,title:"Speed up redirects"},
     {start:6,title:"Handle failures and scale storage"}
   ],
-  finalChallenge:"Can /summer handle 3,000 requests/s on 5 units?",
+  finalChallenge:"Can /summer handle 3,000 requests per second?",
   coach(c,node,progress){
     const m=c.stats.metrics[node.id];
     const mission=course.missions[c.stage??0].id;
