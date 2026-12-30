@@ -20,7 +20,7 @@ export function firstBuild(c:Context):BuildStep|undefined {
   const source=c.nodes.find(n=>n.type==="traffic");
   const app=c.nodes.find(n=>n.type==="app");
   const db=c.nodes.find(n=>n.type==="database");
-  if(!source) return {step:1,title:"Who opens the link?",detail:"Your visitors are concert fans. Add a traffic generator to simulate them clicking /summer.",add:"traffic"};
+  if(!source) return {step:1,title:"Your concert link is about to go viral",detail:"Fans will click /summer when tickets go on sale. Add a traffic generator to simulate those clicks.",add:"traffic"};
   if(!app) return {step:2,title:"Who handles the click?",detail:"The app handles each click. It needs to find the ticket page for /summer.",add:"app"};
   if(!dependencies(c,source.id,"app").length) return {step:3,title:"Send clicks to the app",detail:`Which way does a click travel? Draw a wire from ${source.id} to ${app.id}, or use Connect.`,connect:[source.id,app.id]};
   if(!db) return {step:4,title:"Where will the link be saved?",detail:"If the app restarts, how will it remember where /summer leads? A database keeps that record.",add:"database"};
@@ -34,6 +34,12 @@ export const course:Course={
     return routing(c).apps.some(app=>dependencies(c,app.id,"database").some(db=>!store || db.id===store));
   },
   id:"url-shortener",
+  milestones:[
+    {start:0,title:"Build the link"},
+    {start:3,title:"Speed up redirects"},
+    {start:6,title:"Handle failures and scale storage"}
+  ],
+  finalChallenge:"Can /summer handle 3,000 requests/s on 5 units?",
   coach(c,node,progress){
     const m=c.stats.metrics[node.id];
     const mission=course.missions[c.stage??0].id;

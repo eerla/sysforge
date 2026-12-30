@@ -35,6 +35,8 @@ export type Task={alternative?:{label:string;action:GuideAction};title:string;wh
 export type GuideState=Context & {progress:Progress;mission:string;running:boolean;keys:string[];copies:(key:string)=>Copy[]};
 
 export type Course={
+  milestones?:{title:string;start:number}[];
+  finalChallenge?:string;
   nextTask?:(state:GuideState)=>Task;
   hasPath?:(context:Context,store?:string)=>boolean;
   firstBuild?:(context:Context)=>BuildStep|undefined;

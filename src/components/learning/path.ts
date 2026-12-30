@@ -5,7 +5,7 @@ import {learning as notifications} from "../../app/playground/notifications/lear
 import {learning as crawler} from "../../app/playground/web-crawler/learning.ts";
 
 export const path=[
-  {id:course.id,name:"URL Shortener",course,goal:"Keep a viral link working when a server fails."},
+  {id:course.id,name:"URL Shortener",course,goal:"Build a concert link and keep it fast when ticket sales go viral."},
   {id:paste.id,name:"Pastebin",course:paste,goal:"Store large files and expire every cached copy."},
   {id:rate.id,name:"Rate Limiter",course:rate,goal:"Share a request budget across servers."},
   {id:notifications.id,name:"Notification System",course:notifications,goal:"Deliver a burst of messages and retry failures."},

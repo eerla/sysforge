@@ -7,6 +7,7 @@ import {concepts} from "./concepts";
 import {LabConcepts} from "./PracticeLinks";
 import {briefs,labFor} from "@/simulation/engineering";
 import {draftKey} from "./resume";
+import {missionGroups} from "./milestones";
 import {path,pathStatus,total} from "./path";
 import {intermediatePath,intermediatePathStatus} from "./intermediate";
 import {useHistory} from "./history";
@@ -112,9 +113,11 @@ export function LabMap({archive=false}:{archive?:boolean}){
         </div>
         <div id={id+"-missions"} className={s.panel} hidden={!open}>
           <SavedWorkspace id={id} name={name} next={next.title}/>
-          <h3>Guided missions</h3>
-          <ol className={s.list}>
-            {course.missions.map((mission,index)=>{
+          {missionGroups(course).map(({title,start,missions},i)=><div key={start}>
+          <h3>{course.milestones?`Milestone ${i+1} · ${title}`:title}</h3>
+          <ol className={s.list} start={start+1}>
+            {missions.map((mission,j)=>{
+              const index=start+j;
               const done=records[id]?.includes(mission.id);
               const current=!complete && next.id===mission.id;
               const topic=topics[id]?.[mission.id]??concepts[mission.concept].title;
@@ -128,10 +131,11 @@ export function LabMap({archive=false}:{archive?:boolean}){
               </li>;
             })}
           </ol>
+          </div>)}
           <h3>Practice independently</h3>
           <div className={s.practice}>
             <Link href={base+"?mode=sandbox"}><Boxes size={19}/><span><strong>Sandbox</strong>Build and test your own design</span><ArrowRight size={16}/></Link>
-            {lab&&<Link href={base+"?mode=sandbox&challenge="+briefs[lab].slug}><Trophy size={19}/><span><strong>Challenge</strong>{briefs[lab].title}</span><ArrowRight size={16}/></Link>}
+            {lab&&<Link href={base+"?mode=sandbox&challenge="+briefs[lab].slug}><Trophy size={19}/><span><strong>{course.finalChallenge?"Final challenge":"Challenge"}</strong>{course.finalChallenge??briefs[lab].title}</span><ArrowRight size={16}/></Link>}
           </div>
           <h3>Optional resources</h3>
           <div className={s.resources}>

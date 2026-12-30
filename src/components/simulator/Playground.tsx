@@ -12,7 +12,7 @@ import {useHistory} from "../learning/history";
 import {lastLabKey,scenarioKey,draftKey,resolveVisit,workspaceUrl,type ResumePoint} from "../learning/resume";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
-import {WorkspaceMode,Repair,type Mode} from "../learning/WorkspaceMode";
+import {MilestonePath,WorkspaceMode,Repair,type Mode} from "../learning/WorkspaceMode";
 import {DiagnosisPanel,TrialPanel} from "../learning/DiagnosisPanel";
 import {ReviewConcepts} from "../learning/PracticeLinks";
 import {MissionCard,MissionTools} from "./GuidedWorkspace";
@@ -894,7 +894,7 @@ function Editor(props:Props) {
       scenarioIndex={schedule?profile:progression && experiments.length===1?0:undefined} scenarioNumber={progression?step+1:undefined}/></div>
     <div hidden={studio?openTool!=="requests":guided&&!requests}>
       {inspecting && <button onClick={()=>{setDrawer(undefined);canvas.current?.scrollIntoView({block:"center"})}}>{inspecting.question} Select on canvas</button>}
-      {Panel && <Panel lesson={task?{display:names?.display,task:{...task,label:"next" in task.action ? course?.missions[mission+1]?"Next · "+course.missions[mission+1].title:"Try the challenge":task.label},act:(choice)=>act(choice??task.action)}:undefined} firstRequest={creating?{next:()=>{highlight(undefined);selectMission(2)}}:undefined} guided={guided} awaitingDiagnosis={blocked} key={session} sources={boxes.filter(b=>b.data.spec.type==="traffic").map(b=>b.id)}
+      {Panel && <Panel lesson={task?{display:names?.display,task:{...task,label:"next" in task.action ? course?.missions[mission+1]?"Next · "+course.missions[mission+1].title:course?.finalChallenge?"Try 3,000 requests/s →":"Try the challenge":task.label},act:(choice)=>act(choice??task.action)}:undefined} firstRequest={creating?{next:()=>{highlight(undefined);selectMission(2)}}:undefined} guided={guided} awaitingDiagnosis={blocked} key={session} sources={boxes.filter(b=>b.data.spec.type==="traffic").map(b=>b.id)}
       stats={stats}
       trafficKeys={engine.trafficKeys} profile={profile} copies={engine.copies} elapse={ms=>{
         run(false); highlight(undefined); const next=engine.advance(ms,false); show(next); observe(design,next); revise(r=>r+1);
@@ -969,11 +969,12 @@ function Editor(props:Props) {
         {!studio && controls}
       </div>
     </div>
+    {modes && guided && course?.milestones && <MilestonePath course={course} mission={mission} completed={completed}/>}
     {build && course && <MissionCard course={course} index={mission}
-      title={verifyWire?"Your path is connected. Where is the destination saved?":creating?"Create a short link, then follow it":fromDemo && !boxes.length && mission===0?"You fixed the slowdown. Now build your own version.":build.title}
+      title={verifyWire?"Your path is connected. Where is the destination saved?":creating?"Create a short link, then follow it":fromDemo && !boxes.length && mission===0?"You fixed the demo. Now build the concert link before it goes viral.":build.title}
       detail={verifyWire?wireFeedback || "Select the component on the canvas that remembers the link after the app restarts.":creating?"Which component remembers the destination? Follow the request to check your prediction.":<>
         {names?.instruction(build.detail)??build.detail}
-        {fromDemo && !boxes.length && mission===0 && <> This lab starts with lighter traffic and a faster app than the original demo. Watch for a different bottleneck.</>}
+        {fromDemo && !boxes.length && mission===0 && <> This time the app is faster. What might slow down instead?</>}
       </>}>
       {"add" in build ? <button draggable
         onDragStart={e=>e.dataTransfer.setData("application/sysforge",build.add)}

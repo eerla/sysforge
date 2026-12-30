@@ -32,3 +32,7 @@ Chrome checks at 1366 x 768 after F1 through F3:
 - C1. Raising database capacity from 1,000 to 1,500/s showed 2 to 2.5 units before applying and after recovery. The queue fell from 39 to zero.
 
 Production build, 230 automated tests and targeted lint passed. These checks do not replace the moderated pilot. Keep features frozen and record where beginners need help.
+
+## F4 pilot candidate
+
+Local build `n58hIRtY4cRUvKQIfxKuC` adds context and milestones to URL Shortener. Desktop and mobile-width Chrome checks covered the first screen. Desktop checks covered saved wiring credit after reload, all nine mission selections, the Labs list and mode switching. All 233 tests passed. During the pilot ask what the first component represents and what the learner expects to achieve. Collect timing before publishing duration estimates.

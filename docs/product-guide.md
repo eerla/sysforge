@@ -174,3 +174,9 @@ Use the same browser profile, host and port to return. Private browsing, cleared
 - In URL Shortener, Find the limit shows total system cost beside the capacity input and after recovery. The comparison changes only the diagnosed component's capacity. Units represent relative capacity, not currency. Use Sandbox Compare for different architectures.
 - In Rate Limiter, select an application server and change Request counter in the inspector. This replaces one wire without deleting either node. Disconnect remains available. Rerun and compare the counters used by both servers.
 - In Pastebin, the editor shows the latest HTTP result. The toolbar keeps the failure total since reset. After a successful manual request, earlier failures are labeled separately. Resetting a run clears its counters.
+
+## URL Shortener guided milestones (F4)
+
+The opening task connects concert fans clicking /summer to the traffic generator. The Labs list and Guided Build picker group the same nine missions into Build the link (1–3), Speed up redirects (4–6), and Handle failures and scale storage (7–9). Each count uses saved mission credit. On narrow screens only the active group displays its full title.
+
+The final challenge is a separate test. Choose Challenge in the workspace menu or continue from the last mission. Traffic peaks at 3,000 requests/s for ten seconds, with a five-unit infrastructure budget. The guided server outage is a different exercise. The three groups do not lock missions or award extra credit.

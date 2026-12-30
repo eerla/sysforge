@@ -7,3 +7,22 @@
 .repair input { background:#0a101d; padding:8px; width:95px; border:1px solid #566784; border-radius:8px }
 .repair { margin-top:8px; font-size:13px }
 @media(max-width:520px){.mode {gap:4px}.mode svg{display:none}.mode select{font-size:12px}}
+
+.path,.path ol,.path li,.path div{display:flex;align-items:center;gap:6px}
+.path{justify-content:space-between;flex-wrap:wrap;margin:3px 0 8px;font-size:13px;color:#acbcd4}
+.path ol{list-style:none;margin:0;padding:0;gap:16px}
+.path li span{display:grid;place-items:center;border:1px solid #495a74;border-radius:50%;width:20px;height:20px;font-size:11px}
+.path li[aria-current],.path li[data-done=true] span{color:#80ecd1}
+.path li[aria-current] span{background:#80ecd1;color:#091420;border-color:transparent}
+.path b{font-weight:500}
+.path li[aria-current] b{font-weight:650}
+.path li small{font-size:11px;color:inherit}
+.path div{color:#ffcf90;font-size:12px}
+.path svg{flex-shrink:0}
+@media(max-width:760px){
+ .path ol{gap:8px}
+ .path li:not([aria-current]) :is(b,small){display:none}
+ .path li[aria-current]{min-width:0}
+ .path li span{flex-shrink:0}
+ .path div{font-size:11px}
+}
