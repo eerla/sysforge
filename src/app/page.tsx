@@ -1,5 +1,5 @@
 import {pageInfo} from "@/app/seo";
-import {missionIds} from "@/components/learning/path";
+import {missionIds,total} from "@/components/learning/path";
 import {HomeBookmarks} from "@/components/learning/HomeBookmarks";
 import Link from "next/link";
 import {ArrowRight, Cpu, Database, Globe, Network, Server, Trophy, Zap} from "lucide-react";
@@ -41,7 +41,7 @@ export default function HomePage() {
         <div className={s.label}>System design for developers</div>
         <h1 id="intro">Build it. Break it.<br/><span>Understand it.</span></h1>
         <p>Build a URL shortener from scratch. Connect servers, send traffic and fix the bottleneck when your link goes viral.</p>
-        <div className={s.facts}>{Object.keys(missionIds).length} guided labs · No setup or sign-up</div>
+        <div className={s.facts}>{Object.keys(missionIds).length} guided labs · {total} missions · No setup or sign-up</div>
         <div className={s.actions}>
           <ContinueLab primary missions={missionIds}/>
         </div>

@@ -101,7 +101,7 @@ export function HomeDemo(){
       </div>
       <div className={s.actions}>
         {!started?<button className={s.main} onClick={()=>act("surge")}>Increase traffic to {fmt(surge)}/s <ArrowRight size={16}/></button>
-          :done?<Link onClick={()=>measureAction({name:"demo_cta_clicked"})} className={s.main} href="/playground/url-shortener?mission=wire&from=demo">Build your own URL shortener <ArrowRight size={16}/></Link>
+          :done?<Link onClick={()=>measureAction({name:"demo_cta_clicked"})} className={s.main} href="/playground/url-shortener?mission=wire&from=demo">Start Lab 1 — Build your own URL shortener <ArrowRight size={16}/></Link>
           :before?<span>Clearing the queue…</span>
           :<>
             <button disabled={!!remaining} onClick={()=>act("app")}>Upgrade app</button>

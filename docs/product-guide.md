@@ -18,7 +18,7 @@ Choose **View missions** on a card. Opening another card closes the previous lis
 
 Increase traffic from 800 to 1,200 clicks per second. After five simulated seconds, compare the queue and reply rate. Upgrade the database or the app and see which change clears the backlog. Reset to try the other order.
 
-The optional 30-second narrated tour leaves the demo intact. The demo is separate from saved progress. Choose **Build your own URL shortener** to start the first Guided Build mission.
+The optional 30-second narrated tour leaves the demo intact. The demo is separate from saved progress. Choose **Start Lab 1 — Build your own URL shortener** to start the first Guided Build mission.
 
 ## First working system
 

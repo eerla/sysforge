@@ -10,7 +10,7 @@ export function WorkspaceMode({mode,switchTo,course,mission,choose,completed,loc
   locked?:boolean;mode:Mode;switchTo:(mode:Mode)=>void;course:Course;mission:number;choose:(i:number)=>void;completed:Set<string>
 }){
   const options=({missions,start}:ReturnType<typeof missionGroups>[number])=>missions.map((m,j)=>
-    <option key={m.id} value={start+j}>{completed.has(m.id)?"✓ ":""}{start+j+1}. {m.title}</option>);
+    <option key={m.id} value={start+j}>{completed.has(m.id)?"✓ ":""}Mission {start+j+1} · {m.title}</option>);
   const Icon=mode==="guided"?Compass:mode==="sandbox"?Boxes:Trophy;
   return <div className={s.mode} data-mode={mode}>
     <Icon size={18}/>
